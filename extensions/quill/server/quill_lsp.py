@@ -352,7 +352,7 @@ def document_symbols(uri):
         for m in c.methods:
             r = name_range(text, m.line, m.name)
             kind = SYMBOL_KIND["constructor"] if m.name == "init" else SYMBOL_KIND["method"]
-            children.append({"name": m.name, "detail": method_sig(m)[4:], "kind": kind, "range": r, "selectionRange": r})
+            children.append({"name": m.name, "detail": method_sig(m).replace("def ", "", 1), "kind": kind, "range": r, "selectionRange": r})
         sel = name_range(text, c.line, c.name)
         out.append({"name": c.name, "detail": class_sig(c), "kind": SYMBOL_KIND["interface" if c.interface else "class"],
                     "range": {"start": {"line": c.line - 1, "character": 0}, "end": {"line": max(end_line, c.line - 1), "character": 0}},

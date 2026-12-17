@@ -1,0 +1,502 @@
+diff --git a/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts b/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
+index ae0a09c3..dc5a2714 100644
+--- a/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
++++ b/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
+@@ -29,7 +29,7 @@ import { HoverPosition } from '../../../../base/browser/ui/hover/hoverWidget.js'
+ import { GestureEvent } from '../../../../base/browser/touch.js';
+ import { IPaneCompositePart } from '../paneCompositePart.js';
+ import { IPaneCompositeBarOptions, PaneCompositeBar } from '../paneCompositeBar.js';
+-import { GlobalCompositeBar } from '../globalCompositeBar.js';
++import { QuillToolStripe } from './quillToolStripe.js';
+ import { IStorageService } from '../../../../platform/storage/common/storage.js';
+ import { Action2, IMenuService, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
+ import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
+@@ -61,14 +61,14 @@ export class ActivitybarPart extends Part {
+ 	 * panels experiment. Published to CSS as `--activity-bar-action-gap` so that the
+ 	 * stylesheet and the overflow computation cannot drift apart.
+ 	 */
+-	static readonly FLOATING_ACTION_GAP = 8;
++	static readonly FLOATING_ACTION_GAP = 2;
+ 
+ 	/**
+ 	 * The compact Modern UI density tightens that gap to match its denser rhythm.
+ 	 */
+ 	static readonly FLOATING_COMPACT_ACTION_GAP = 4;
+ 
+-	static readonly ICON_SIZE = 24;
++	static readonly ICON_SIZE = 20;
+ 	static readonly COMPACT_ICON_SIZE = 16;
+ 
+ 	/**
+@@ -427,7 +427,7 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
+ 	private readonly menuBar = this._register(new MutableDisposable<CustomMenubarControl>());
+ 	private menuBarContainer: HTMLElement | undefined;
+ 	private compositeBarContainer: HTMLElement | undefined;
+-	private readonly globalCompositeBar: GlobalCompositeBar | undefined;
++	private readonly toolStripe: QuillToolStripe | undefined; // Quill: replaces the global activities, which are in the main toolbar
+ 	private lastLayoutDimensions: Dimension | undefined;
+ 
+ 	private readonly keyboardNavigationDisposables = this._register(new DisposableStore());
+@@ -460,8 +460,8 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
+ 			}, part, paneCompositePart, instantiationService, storageService, extensionService, viewDescriptorService, viewService, contextKeyService, environmentService, layoutService, configurationService);
+ 
+ 		if (globalActivities) {
+-			this.globalCompositeBar = this._register(instantiationService.createInstance(GlobalCompositeBar, () => this.getContextMenuActions(), (theme: IColorTheme) => this.options.colors(theme), this.options.activityHoverOptions));
+-			this._register(this.globalCompositeBar.onDidChange(() => {
++			this.toolStripe = this._register(instantiationService.createInstance(QuillToolStripe));
++			this._register(this.toolStripe.onDidChange(() => {
+ 				if (this.lastLayoutDimensions) {
+ 					this.layout(this.lastLayoutDimensions.width, this.lastLayoutDimensions.height);
+ 				}
+@@ -522,11 +522,6 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
+ 			}
+ 		}
+ 
+-		// Global Composite Bar
+-		if (this.globalCompositeBar) {
+-			actions.push(new Separator());
+-			actions.push(...this.globalCompositeBar.getContextMenuActions());
+-		}
+ 		actions.push(new Separator());
+ 		actions.push(...this.getActivityBarContextMenuActions());
+ 	}
+@@ -576,7 +571,7 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
+ 			this.keyboardNavigationDisposables.add(addDisposableListener(this.compositeBarContainer, EventType.KEY_DOWN, e => {
+ 				const kbEvent = new StandardKeyboardEvent(e);
+ 				if (kbEvent.equals(KeyCode.DownArrow) || kbEvent.equals(KeyCode.RightArrow)) {
+-					this.globalCompositeBar?.focus();
++					this.toolStripe?.focus();
+ 				} else if (kbEvent.equals(KeyCode.UpArrow) || kbEvent.equals(KeyCode.LeftArrow)) {
+ 					this.menuBar.value?.toggleFocus();
+ 				}
+@@ -584,8 +579,8 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
+ 		}
+ 
+ 		// Up arrow on global icons
+-		if (this.globalCompositeBar) {
+-			this.keyboardNavigationDisposables.add(addDisposableListener(this.globalCompositeBar.element, EventType.KEY_DOWN, e => {
++		if (this.toolStripe) {
++			this.keyboardNavigationDisposables.add(addDisposableListener(this.toolStripe.element, EventType.KEY_DOWN, e => {
+ 				const kbEvent = new StandardKeyboardEvent(e);
+ 				if (kbEvent.equals(KeyCode.UpArrow) || kbEvent.equals(KeyCode.LeftArrow)) {
+ 					this.focus(this.getVisiblePaneCompositeIds().length - 1);
+@@ -606,8 +601,8 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
+ 		this.compositeBarContainer = super.create(this.element);
+ 
+ 		// Global action bar
+-		if (this.globalCompositeBar) {
+-			this.globalCompositeBar.create(this.element);
++		if (this.toolStripe) {
++			this.toolStripe.create(this.element);
+ 		}
+ 
+ 		// Keyboard Navigation
+@@ -626,11 +621,11 @@ export class ActivityBarCompositeBar extends PaneCompositeBar {
+ 				width -= this.menuBarContainer.clientWidth;
+ 			}
+ 		}
+-		if (this.globalCompositeBar && this.globalActivities) {
++		if (this.toolStripe && this.globalActivities) {
+ 			if (this.options.orientation === ActionsOrientation.VERTICAL) {
+-				height -= this.globalCompositeBar.getHeight(this.globalActivities.actionHeight, this.globalActivities.actionGap);
++				height -= this.toolStripe.getHeight();
+ 			} else {
+-				width -= this.globalCompositeBar.element.clientWidth;
++				width -= this.toolStripe.element.clientWidth;
+ 			}
+ 		}
+ 		super.layout(width, height);
+diff --git a/src/vs/workbench/browser/parts/globalCompositeBar.ts b/src/vs/workbench/browser/parts/globalCompositeBar.ts
+index d0f5bd1b..2aec8954 100644
+--- a/src/vs/workbench/browser/parts/globalCompositeBar.ts
++++ b/src/vs/workbench/browser/parts/globalCompositeBar.ts
+@@ -860,7 +860,7 @@ function simpleActivityContextMenuActions(storageService: IStorageService, isAcc
+ }
+ 
+ export function isAccountsActionVisible(storageService: IStorageService): boolean {
+-	return storageService.getBoolean(AccountsActivityActionViewItem.ACCOUNTS_VISIBILITY_PREFERENCE_KEY, StorageScope.PROFILE, true);
++	return storageService.getBoolean(AccountsActivityActionViewItem.ACCOUNTS_VISIBILITY_PREFERENCE_KEY, StorageScope.PROFILE, false); // Quill: hidden unless asked for
+ }
+ 
+ function setAccountsActionVisible(storageService: IStorageService, visible: boolean) {
+diff --git a/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts b/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
+index 9c530bfb..12f7d3a2 100644
+--- a/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
++++ b/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
+@@ -4,6 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import './media/titlebarpart.css';
++import { QUILL_MAIN_TOOLBAR_HEIGHT, QuillMainToolbarLeft, QuillMainToolbarRight } from './quillMainToolbar.js';
+ import { localize, localize2 } from '../../../../nls.js';
+ import { MultiWindowParts, Part } from '../../part.js';
+ import { ITitleService } from '../../../services/title/browser/titleService.js';
+@@ -233,7 +234,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
+ 
+ 	get minimumHeight(): number {
+ 		const wcoEnabled = isWeb && isWCOEnabled();
+-		let value = this.isCommandCenterVisible || wcoEnabled ? DEFAULT_CUSTOM_TITLEBAR_HEIGHT : 30;
++		let value = !this.isAuxiliary ? QUILL_MAIN_TOOLBAR_HEIGHT : this.isCommandCenterVisible || wcoEnabled ? DEFAULT_CUSTOM_TITLEBAR_HEIGHT : 30;
+ 		if (wcoEnabled) {
+ 			value = Math.max(value, getWCOTitlebarAreaRect(getWindow(this.element))?.height ?? 0);
+ 		}
+@@ -298,6 +299,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
+ 	private activeWindowId: number | undefined;
+ 
+ 	private readonly isAuxiliary: boolean;
++	protected get isAuxiliaryWindow(): boolean { return this.isAuxiliary; }
+ 	private isCompact = false;
+ 
+ 	private readonly isCompactContextKey: IContextKey<boolean>;
+@@ -531,6 +533,11 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
+ 		// Menubar: install a custom menu bar depending on configuration
+ 		this.updateMenubarInstallation();
+ 
++		// Quill: project and version control widgets
++		if (!this.isAuxiliary && hasCustomTitlebar(this.configurationService, this.titleBarStyle)) {
++			this.createQuillToolBar(append(this.leftContent, $('div.quill-toolbar.quill-toolbar-left')), QuillMainToolbarLeft);
++		}
++
+ 		// Title
+ 		this.title = append(this.centerContent, $('div.window-title'));
+ 		this.createTitle();
+@@ -570,6 +577,11 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
+ 			this.updateToolBarDisposable.add(updateToolBar.onDidChangeMenuItems(() => this.titleBarToolBarOverflowScheduler.schedule()));
+ 		}
+ 
++		// Quill: run widgets and search
++		if (!this.isAuxiliary && hasCustomTitlebar(this.configurationService, this.titleBarStyle)) {
++			this.createQuillToolBar(append(this.rightContent, $('div.quill-toolbar.quill-toolbar-right')), QuillMainToolbarRight);
++		}
++
+ 		// Create Toolbar Actions
+ 		if (hasCustomTitlebar(this.configurationService, this.titleBarStyle)) {
+ 			this.actionToolBarElement = append(this.rightContent, $('div.action-toolbar-container'));
+@@ -649,6 +661,15 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
+ 		return this.element;
+ 	}
+ 
++	private createQuillToolBar(container: HTMLElement, menuId: MenuId): void {
++		this._register(this.instantiationService.createInstance(MenuWorkbenchToolBar, container, menuId, {
++			contextMenu: MenuId.TitleBarContext,
++			hiddenItemStrategy: HiddenItemStrategy.NoHide,
++			toolbarOptions: { primaryGroup: () => true },
++			hoverDelegate: this.hoverDelegate
++		}));
++	}
++
+ 	private createTitle(): void {
+ 		this.titleDisposables.clear();
+ 
+@@ -951,7 +972,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
+ 
+ 	private get activityActionsEnabled(): boolean {
+ 		const activityBarPosition = this.configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+-		return !this.isCompact && !this.isAuxiliary && (activityBarPosition === ActivityBarPosition.TOP || activityBarPosition === ActivityBarPosition.BOTTOM);
++		return !this.isCompact && !this.isAuxiliary && activityBarPosition !== ActivityBarPosition.HIDDEN; // Quill: settings always live in the main toolbar
+ 	}
+ 
+ 	private get globalActionsEnabled(): boolean {
+@@ -1018,7 +1039,7 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
+ 			this.customMenubar.value.layout(menubarDimension);
+ 		}
+ 
+-		const hasCenter = this.isCommandCenterVisible || this.title.textContent !== '';
++		const hasCenter = this.isCommandCenterVisible || (this.isAuxiliary && this.title.textContent !== ''); // Quill: the project widget replaces the title
+ 		this.rootContainer.classList.toggle('has-center', hasCenter);
+ 	}
+ 
+diff --git a/src/vs/workbench/contrib/files/browser/explorerViewlet.ts b/src/vs/workbench/contrib/files/browser/explorerViewlet.ts
+index 565fb42c..785ee767 100644
+--- a/src/vs/workbench/contrib/files/browser/explorerViewlet.ts
++++ b/src/vs/workbench/contrib/files/browser/explorerViewlet.ts
+@@ -178,6 +178,11 @@ export class ExplorerViewPaneContainer extends ViewPaneContainer {
+ 		this._register(this.contextService.onDidChangeWorkspaceName(e => this.updateTitleArea()));
+ 	}
+ 
++	// Quill: the header names the tool window; the main toolbar names the project
++	override getTitle(): string {
++		return this.viewContainerModel.title;
++	}
++
+ 	override create(parent: HTMLElement): void {
+ 		super.create(parent);
+ 		parent.classList.add('explorer-viewlet');
+@@ -257,7 +262,7 @@ const viewContainerRegistry = Registry.as<IViewContainersRegistry>(Extensions.Vi
+  */
+ export const VIEW_CONTAINER: ViewContainer = viewContainerRegistry.registerViewContainer({
+ 	id: VIEWLET_ID,
+-	title: localize2('explore', "Explorer"),
++	title: localize2('quillProjectToolWindow', "Project"),
+ 	ctorDescriptor: new SyncDescriptor(ExplorerViewPaneContainer),
+ 	storageId: 'workbench.explorer.views.state',
+ 	icon: explorerViewIcon,
+@@ -266,7 +271,7 @@ export const VIEW_CONTAINER: ViewContainer = viewContainerRegistry.registerViewC
+ 	order: 0,
+ 	openCommandActionDescriptor: {
+ 		id: VIEWLET_ID,
+-		title: localize2('explore', "Explorer"),
++		title: localize2('quillProjectToolWindow', "Project"),
+ 		mnemonicTitle: localize({ key: 'miViewExplorer', comment: ['&& denotes a mnemonic'] }, "&&Explorer"),
+ 		keybindings: { primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyE },
+ 		order: 0
+diff --git a/src/vs/workbench/contrib/outline/browser/outline.contribution.ts b/src/vs/workbench/contrib/outline/browser/outline.contribution.ts
+index bb8dd656..abdd412a 100644
+--- a/src/vs/workbench/contrib/outline/browser/outline.contribution.ts
++++ b/src/vs/workbench/contrib/outline/browser/outline.contribution.ts
+@@ -4,11 +4,11 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { localize, localize2 } from '../../../../nls.js';
+-import { IViewsRegistry, Extensions as ViewExtensions } from '../../../common/views.js';
++import { IViewContainersRegistry, IViewsRegistry, Extensions as ViewExtensions, ViewContainerLocation } from '../../../common/views.js';
++import { ViewPaneContainer } from '../../../browser/parts/views/viewPaneContainer.js';
+ import { OutlinePane } from './outlinePane.js';
+ import { Registry } from '../../../../platform/registry/common/platform.js';
+ import { IConfigurationRegistry, Extensions as ConfigurationExtensions, ConfigurationScope } from '../../../../platform/configuration/common/configurationRegistry.js';
+-import { VIEW_CONTAINER } from '../../files/browser/explorerViewlet.js';
+ import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
+ import { Codicon } from '../../../../base/common/codicons.js';
+ import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
+@@ -23,19 +23,30 @@ import './outlineActions.js';
+ 
+ const outlineViewIcon = registerIcon('outline-view-icon', Codicon.symbolClass, localize('outlineViewIcon', 'View icon of the outline view.'));
+ 
++// Quill: the outline is the Structure tool window instead of a section below the project tree
++const structureContainer = Registry.as<IViewContainersRegistry>(ViewExtensions.ViewContainersRegistry).registerViewContainer({
++	id: 'workbench.view.quillStructure',
++	title: localize2('quillStructure', "Structure"),
++	icon: outlineViewIcon,
++	order: 2.5,
++	ctorDescriptor: new SyncDescriptor(ViewPaneContainer, ['workbench.view.quillStructure', { mergeViewWithContainerWhenSingleView: true }]),
++	storageId: 'workbench.quillStructure.views.state',
++	hideIfEmpty: true,
++}, ViewContainerLocation.Sidebar);
++
+ Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([{
+ 	id: IOutlinePane.Id,
+-	name: localize2('name', "Outline"),
++	name: localize2('quillStructure', "Structure"),
+ 	containerIcon: outlineViewIcon,
+ 	ctorDescriptor: new SyncDescriptor(OutlinePane),
+ 	canToggleVisibility: true,
+ 	canMoveView: true,
+ 	hideByDefault: false,
+-	collapsed: true,
++	collapsed: false,
+ 	order: 2,
+ 	weight: 30,
+ 	focusCommand: { id: 'outline.focus' }
+-}], VIEW_CONTAINER);
++}], structureContainer);
+ 
+ // --- configurations
+ 
+diff --git a/src/vs/workbench/contrib/scm/browser/scm.contribution.ts b/src/vs/workbench/contrib/scm/browser/scm.contribution.ts
+index 22920b5f..8aa423f0 100644
+--- a/src/vs/workbench/contrib/scm/browser/scm.contribution.ts
++++ b/src/vs/workbench/contrib/scm/browser/scm.contribution.ts
+@@ -65,7 +65,7 @@ const viewContainer = Registry.as<IViewContainersRegistry>(ViewContainerExtensio
+ }, ViewContainerLocation.Sidebar, { doNotRegisterOpenCommand: true });
+ 
+ const viewsRegistry = Registry.as<IViewsRegistry>(ViewContainerExtensions.ViewsRegistry);
+-const containerTitle = localize('source control view', "Source Control");
++const containerTitle = localize('quillCommitToolWindow', "Commit");
+ 
+ viewsRegistry.registerViewWelcomeContent(VIEW_PANE_ID, {
+ 	content: localize('no open repo', "No source control providers registered."),
+diff --git a/src/vs/workbench/contrib/timeline/browser/timeline.contribution.ts b/src/vs/workbench/contrib/timeline/browser/timeline.contribution.ts
+index 63313052..ca6fd392 100644
+--- a/src/vs/workbench/contrib/timeline/browser/timeline.contribution.ts
++++ b/src/vs/workbench/contrib/timeline/browser/timeline.contribution.ts
+@@ -36,7 +36,7 @@ export class TimelinePaneDescriptor implements IViewDescriptor {
+ 	readonly weight = 30;
+ 	readonly collapsed = true;
+ 	readonly canToggleVisibility = true;
+-	readonly hideByDefault = false;
++	readonly hideByDefault = true; // Quill: keeps the Project tool window to the project
+ 	readonly canMoveView = true;
+ 
+ 	focusCommand = { id: 'timeline.focus' };
+diff --git a/src/vs/workbench/electron-browser/parts/titlebar/titlebarPart.ts b/src/vs/workbench/electron-browser/parts/titlebar/titlebarPart.ts
+index 9fd23700..53bdaa73 100644
+--- a/src/vs/workbench/electron-browser/parts/titlebar/titlebarPart.ts
++++ b/src/vs/workbench/electron-browser/parts/titlebar/titlebarPart.ts
+@@ -35,8 +35,8 @@ export class NativeTitlebarPart extends BrowserTitlebarPart {
+ 	//#region IView
+ 
+ 	override get minimumHeight(): number {
+-		if (!isMacintosh) {
+-			return super.minimumHeight;
++		if (!isMacintosh || !this.isAuxiliaryWindow) {
++			return super.minimumHeight; // Quill: the main window has the taller main toolbar
+ 		}
+ 
+ 		return (this.isCommandCenterVisible ? DEFAULT_CUSTOM_TITLEBAR_HEIGHT : this.macTitlebarSize) / (this.preventZoom ? getZoomFactor(getWindow(this.element)) : 1);
+diff --git a/src/vs/workbench/services/layout/browser/layoutService.ts b/src/vs/workbench/services/layout/browser/layoutService.ts
+index 27640b71..15f0f9f9 100644
+--- a/src/vs/workbench/services/layout/browser/layoutService.ts
++++ b/src/vs/workbench/services/layout/browser/layoutService.ts
+@@ -119,7 +119,7 @@ export const enum ActivityBarPosition {
+ export function isCompactMenuInTitlebar(configurationService: IConfigurationService): boolean {
+ 	const activityBarLocation = configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+ 	return getMenuBarVisibility(configurationService) === 'compact'
+-		&& (activityBarLocation === ActivityBarPosition.TOP || activityBarLocation === ActivityBarPosition.BOTTOM)
++		&& activityBarLocation !== ActivityBarPosition.HIDDEN // Quill: the main menu button is in the main toolbar
+ 		&& shouldShowCustomTitleBar(configurationService, mainWindow);
+ }
+ 
+@@ -753,7 +753,8 @@ export function shouldShowCustomTitleBar(configurationService: IConfigurationSer
+ 		}
+ 	}
+ 
+-	if (!isTitleBarEmpty(configurationService)) {
++	// Quill: the main window always has the main toolbar
++	if (!isAuxiliaryWindow(window) || !isTitleBarEmpty(configurationService)) {
+ 		return true;
+ 	}
+ 
+diff --git a/src/vs/workbench/test/browser/parts/activitybar/activitybarPart.test.ts b/src/vs/workbench/test/browser/parts/activitybar/activitybarPart.test.ts
+index 1881f938..0293b11c 100644
+--- a/src/vs/workbench/test/browser/parts/activitybar/activitybarPart.test.ts
++++ b/src/vs/workbench/test/browser/parts/activitybar/activitybarPart.test.ts
+@@ -28,7 +28,7 @@ import { ACTIVITY_BAR_BACKGROUND, ACTIVITY_BAR_BORDER, EDITOR_GROUP_HEADER_CONNE
+ import { editorBackground } from '../../../../../platform/theme/common/colorRegistry.js';
+ import { ActionsOrientation } from '../../../../../base/browser/ui/actionbar/actionbar.js';
+ import { Dimension } from '../../../../../base/browser/dom.js';
+-import { GlobalCompositeBar } from '../../../../browser/parts/globalCompositeBar.js';
++import { QuillToolStripe } from '../../../../browser/parts/activitybar/quillToolStripe.js';
+ import { IMenu, IMenuService } from '../../../../../platform/actions/common/actions.js';
+ import { IUpdateService, StateType } from '../../../../../platform/update/common/update.js';
+ import { CustomMenubarControl } from '../../../../browser/parts/titlebar/menubarControl.js';
+@@ -63,7 +63,7 @@ function stubMenubarServices(instantiationService: TestInstantiationService): vo
+ 
+ interface ILayoutTestHarness {
+ 	menuBarContainer: HTMLElement | undefined;
+-	globalCompositeBar: { element: HTMLElement; getHeight(actionHeight: number, actionGap: number): number } | undefined;
++	toolStripe: { element: HTMLElement; getHeight(): number } | undefined;
+ 	globalActivities: { actionHeight: number; actionGap: number } | undefined;
+ 	lastLayoutDimensions?: Dimension;
+ 	options: { orientation: ActionsOrientation };
+@@ -223,7 +223,7 @@ suite('ActivitybarPart', () => {
+ 			{
+ 				width: 48,
+ 				actionHeight: 48,
+-				iconSize: 24,
++				iconSize: 20, // Quill: JetBrains-sized tool window icons
+ 			}
+ 		);
+ 	});
+@@ -711,8 +711,8 @@ suite('ActivitybarPart', () => {
+ 				// Items stack flush against each other, so the stride is just the action height.
+ 				classicDefault: { compositeSize: 48, overflowActionSize: 48, globalActivities: { actionHeight: 48, actionGap: 0 } },
+ 				classicCompact: { compositeSize: 28, overflowActionSize: 28, globalActivities: { actionHeight: 28, actionGap: 0 } },
+-				// Modern UI separates items with an 8px gap, but only at the default size.
+-				modernDefault: { compositeSize: 44, overflowActionSize: 44, globalActivities: { actionHeight: 36, actionGap: 8 } },
++				// Modern UI separates items with a gap (Quill: 2px, like JetBrains' stripe), but only at the default size.
++				modernDefault: { compositeSize: 38, overflowActionSize: 38, globalActivities: { actionHeight: 36, actionGap: 2 } },
+ 				modernCompact: { compositeSize: 28, overflowActionSize: 28, globalActivities: { actionHeight: 28, actionGap: 0 } },
+ 				// The compact density tightens that gap to 4px, and the stride has to follow it
+ 				// so items do not collapse into the overflow menu early.
+@@ -735,7 +735,7 @@ suite('ActivitybarPart', () => {
+ 			}
+ 		}
+ 		assert.deepStrictEqual(actual, [
+-			{ actionHeight: 36, actionGap: 8, compositeSize: 44, overflowActionSize: 44 },
++			{ actionHeight: 36, actionGap: 2, compositeSize: 38, overflowActionSize: 38 },
+ 			{ actionHeight: 28, actionGap: 0, compositeSize: 28, overflowActionSize: 28 },
+ 			{ actionHeight: 36, actionGap: 4, compositeSize: 40, overflowActionSize: 40 },
+ 			{ actionHeight: 28, actionGap: 0, compositeSize: 28, overflowActionSize: 28 },
+@@ -816,20 +816,21 @@ suite('ActivitybarPart', () => {
+ 
+ 	// --- global activity icons reservation -----------------------------------
+ 
+-	function heightLeftForCompositeBar(globalActionCount: number, itemHeight: number, gap: number): number {
+-		const globalBarElement = document.createElement('div');
+-		Object.defineProperty(globalBarElement, 'clientHeight', { get: () => { throw new Error('Layout must not measure global activities'); } });
+-		const globalCompositeBar = {
+-			element: globalBarElement,
+-			globalActivityActionBar: { length: () => globalActionCount },
+-			getHeight: GlobalCompositeBar.prototype.getHeight,
++	// Quill: the tool window stripe takes the place of the global activities.
++	function heightLeftForCompositeBar(stripeButtonCount: number): number {
++		const stripeElement = document.createElement('div');
++		Object.defineProperty(stripeElement, 'clientHeight', { get: () => { throw new Error('Layout must not measure the tool stripe'); } });
++		const toolStripe = {
++			element: stripeElement,
++			count: stripeButtonCount,
++			getHeight: QuillToolStripe.prototype.getHeight,
+ 		};
+ 
+ 		let laidOut: Dimension | undefined;
+ 		activityBarCompositeBarLayout.call({
+ 			menuBarContainer: undefined,
+-			globalCompositeBar,
+-			globalActivities: { actionHeight: itemHeight, actionGap: gap },
++			toolStripe,
++			globalActivities: { actionHeight: 36, actionGap: 2 },
+ 			options: { orientation: ActionsOrientation.VERTICAL },
+ 			compositeBar: { layout: dimension => { laidOut = dimension; } },
+ 			recomputeSizesIfVisible: () => { },
+@@ -838,23 +839,17 @@ suite('ActivitybarPart', () => {
+ 		return laidOut!.height;
+ 	}
+ 
+-	test('reserves global activity sizes without synchronous DOM measurement', () => {
++	test('reserves the tool stripe height without synchronous DOM measurement', () => {
+ 		assert.deepStrictEqual(
+ 			{
+-				classicDefault: heightLeftForCompositeBar(2, 48, 0),
+-				classicCompact: heightLeftForCompositeBar(2, 28, 0),
+-				modernDefault: heightLeftForCompositeBar(2, 36, 8),
+-				modernCompact: heightLeftForCompositeBar(2, 28, 0),
+-				modernCompactDensity: heightLeftForCompositeBar(2, 36, 4),
+-				accountsHidden: heightLeftForCompositeBar(1, 36, 8),
++				empty: heightLeftForCompositeBar(0),
++				one: heightLeftForCompositeBar(1),
++				outputTerminalProblemsMore: heightLeftForCompositeBar(4),
+ 			},
+ 			{
+-				classicDefault: 204,
+-				classicCompact: 244,
+-				modernDefault: 220,
+-				modernCompact: 244,
+-				modernCompactDensity: 224,
+-				accountsHidden: 264,
++				empty: 300,
++				one: 300 - 32,
++				outputTerminalProblemsMore: 300 - (4 * 32 + 3 * 6),
+ 			}
+ 		);
+ 	});
+@@ -865,7 +860,7 @@ suite('ActivitybarPart', () => {
+ 		let laidOut: Dimension | undefined;
+ 		activityBarCompositeBarLayout.call({
+ 			menuBarContainer,
+-			globalCompositeBar: undefined,
++			toolStripe: undefined,
+ 			globalActivities: undefined,
+ 			options: { orientation: ActionsOrientation.HORIZONTAL },
+ 			compositeBar: { layout: dimension => { laidOut = dimension; } },
+diff --git a/src/vs/workbench/workbench.common.main.ts b/src/vs/workbench/workbench.common.main.ts
+index 5aad8ffe..7d09d224 100644
+--- a/src/vs/workbench/workbench.common.main.ts
++++ b/src/vs/workbench/workbench.common.main.ts
+@@ -5,6 +5,7 @@
+ 
+ //#region --- editor/workbench core
+ 
++import './contrib/quill/browser/quillDefaults.js'; // first: registers Quill IDE's default settings
+ import '../editor/editor.all.js';
+ 
+ import './api/browser/extensionHost.contribution.js';
+@@ -350,6 +351,9 @@ import './contrib/relauncher/browser/relauncher.contribution.js';
+ // Modern UI (experimental)
+ import './contrib/modernUI/browser/modernUI.contribution.js';
+ 
++// Quill IDE main toolbar, navigation bar and look (after Modern UI, which it restyles)
++import './contrib/quill/browser/quill.contribution.js';
++
+ // Tasks
+ import './contrib/tasks/browser/task.contribution.js';
+ 

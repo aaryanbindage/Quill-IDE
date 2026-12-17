@@ -39,7 +39,14 @@ async function runInTerminal(name, command, args, cwd) {
 	await vscode.tasks.executeTask(task);
 }
 
-async function activeQuillFile() {
+// The file to act on: the one the main toolbar passes, otherwise the active editor's.
+async function resolveQuillFile(uri) {
+	if (uri && uri.path) {
+		const file = vscode.Uri.from(uri);
+		const open = vscode.workspace.textDocuments.find(d => d.uri.toString() === file.toString());
+		if (open) { await open.save(); }
+		return file.fsPath;
+	}
 	const ed = vscode.window.activeTextEditor;
 	if (!ed || ed.document.languageId !== 'quill') {
 		vscode.window.showWarningMessage('Open a .ql file first.');
@@ -50,8 +57,8 @@ async function activeQuillFile() {
 }
 
 function activate(context) {
-	const quill = (name, sub, extra = []) => async () => {
-		const file = await activeQuillFile();
+	const quill = (name, sub, extra = []) => async uri => {
+		const file = await resolveQuillFile(uri);
 		if (!file) { return; }
 		const py = detectPython();
 		await runInTerminal(name, py.cmd, [...py.args, compiler(context), sub, file, ...extra], path.dirname(file));
@@ -60,25 +67,13 @@ function activate(context) {
 	const py0 = detectPython();
 	startLanguageServer(context, py0);
 
-	const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-	status.text = '$(play) Run';
-	status.command = 'quill.run';
-	status.tooltip = 'Run the current Quill file';
-	const sync = () => {
-		const ed = vscode.window.activeTextEditor;
-		ed && ed.document.languageId === 'quill' ? status.show() : status.hide();
-	};
-	sync();
-
 	context.subscriptions.push(
-		status,
-		vscode.window.onDidChangeActiveTextEditor(sync),
 		vscode.commands.registerCommand('quill.run', quill('Quill: run', 'run')),
 		vscode.commands.registerCommand('quill.runChecked', quill('Quill: run (memory check)', 'run', ['--check'])),
 		vscode.commands.registerCommand('quill.emit', quill('Quill: LLVM IR', 'emit')),
 		vscode.commands.registerCommand('quill.hood', quill('Quill: hood', 'hood')),
-		vscode.commands.registerCommand('quill.build', async () => {
-			const file = await activeQuillFile();
+		vscode.commands.registerCommand('quill.build', async uri => {
+			const file = await resolveQuillFile(uri);
 			if (!file) { return; }
 			const out = file.replace(/\.ql$/, process.platform === 'win32' ? '.exe' : '');
 			const py = detectPython();

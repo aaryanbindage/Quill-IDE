@@ -1,0 +1,233 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) aaryanbindage. All rights reserved.
+ *  Licensed under the MIT License.
+ *--------------------------------------------------------------------------------------------*/
+
+@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; font-style: normal; src: url('./jetbrains-mono.ttf') format('truetype'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; font-style: italic; src: url('./jetbrains-mono-italic.ttf') format('truetype'); }
+@font-face { font-family: 'Quill Inter'; font-weight: 100 900; src: url('./inter.ttf') format('truetype'); }
+
+/* Scripts that Inter does not cover keep VS Code's per-language font stacks. */
+.monaco-workbench.quill-ui:is(.mac, .windows, .linux):not(:lang(zh-Hans), :lang(zh-Hant), :lang(ja), :lang(ko)) {
+	font-feature-settings: 'calt' 0; /* keeps hyphens in names tight */
+	font-family: 'Quill Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.monaco-workbench.quill-ui {
+	--quill-accent: var(--vscode-focusBorder);
+	--quill-hover: var(--vscode-toolbar-hoverBackground);
+	--vscode-cornerRadius-large: 10px;
+}
+
+/* ---- Main toolbar ---- */
+
+.quill-ui .part.titlebar { box-shadow: none; }
+
+.quill-ui .part.titlebar .quill-toolbar {
+	position: relative;
+	z-index: 2500;
+	flex: 0 1 auto;
+	min-width: 0;
+	-webkit-app-region: no-drag;
+}
+
+.quill-ui .part.titlebar .quill-toolbar-left { order: 3; margin-left: 6px; }
+.quill-ui .part.titlebar .quill-toolbar-right { flex-shrink: 0; margin-right: 4px; }
+.quill-ui.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left { min-width: 0; padding-top: 0; }
+.quill-ui.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right { padding-top: 0; }
+
+/* Room for the macOS window buttons, which are not part of the page. */
+.quill-ui.mac:not(.web):not(.fullscreen) .part.titlebar .quill-toolbar-left { margin-left: 84px; }
+
+.quill-ui .part.titlebar .quill-toolbar .actions-container { gap: 4px; }
+
+.quill-ui .part.titlebar .quill-widget-item { min-width: 0; }
+
+.quill-ui .part.titlebar .quill-widget-item .quill-widget {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	box-sizing: border-box;
+	height: 30px;
+	padding: 0 6px 0 8px;
+	border-radius: 6px;
+	color: var(--vscode-titleBar-activeForeground);
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.quill-ui .part.titlebar .quill-widget-item:hover .quill-widget,
+.quill-ui .part.titlebar .quill-widget-item.open .quill-widget { background-color: var(--quill-hover); }
+
+.quill-ui .part.titlebar .quill-widget .quill-widget-icon { display: flex; align-items: center; flex-shrink: 0; }
+.quill-ui .part.titlebar .quill-widget .quill-widget-icon .codicon { font-size: 16px; color: var(--vscode-icon-foreground); }
+.quill-ui .part.titlebar .quill-widget .quill-widget-label { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quill-ui .part.titlebar .quill-widget .quill-widget-chevron { flex-shrink: 0; font-size: 14px; opacity: .65; }
+.quill-ui .part.titlebar .quill-project-widget .quill-widget-label { font-weight: 600; }
+
+.quill-project-badge {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 4px;
+	color: #fff;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 1;
+	background: linear-gradient(135deg, var(--quill-badge-from), var(--quill-badge-to));
+}
+
+.quill-project-badge[data-color='0'] { --quill-badge-from: #b07cf7; --quill-badge-to: #6b3fd1; }
+.quill-project-badge[data-color='1'] { --quill-badge-from: #4c9df3; --quill-badge-to: #2a5fd0; }
+.quill-project-badge[data-color='2'] { --quill-badge-from: #e0705a; --quill-badge-to: #b13d54; }
+.quill-project-badge[data-color='3'] { --quill-badge-from: #3fae8c; --quill-badge-to: #1c7a70; }
+.quill-project-badge[data-color='4'] { --quill-badge-from: #d58a35; --quill-badge-to: #a8581f; }
+.quill-project-badge[data-color='5'] { --quill-badge-from: #d866a8; --quill-badge-to: #95398c; }
+.quill-project-badge[data-color='6'] { --quill-badge-from: #7588e8; --quill-badge-to: #4a50b5; }
+.quill-project-badge[data-color='7'] { --quill-badge-from: #68a546; --quill-badge-to: #3b7636; }
+
+.quill-file-glyph { width: 16px; height: 16px; background: url('./icons/quill.svg') center / contain no-repeat; }
+
+/* Icon buttons, including the settings button that VS Code renders next to them. */
+.quill-ui .part.titlebar .quill-toolbar-right .action-item:not(.quill-widget-item) .action-label,
+.quill-ui.monaco-workbench .part.titlebar .action-toolbar-container .action-item .action-label.codicon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border-radius: 6px;
+	font-size: 16px;
+}
+
+.quill-ui .part.titlebar .quill-toolbar-right .action-item:not(.quill-widget-item) .action-label { color: var(--vscode-icon-foreground); }
+.quill-ui .part.titlebar .quill-toolbar-right .action-item.disabled .action-label { opacity: .4; }
+
+.quill-ui .part.titlebar .quill-toolbar-right :is(.codicon-play, .codicon-shield, .codicon-debug-stop, .codicon-tools)::before {
+	content: '';
+	width: 16px;
+	height: 16px;
+	background: var(--quill-glyph) center / contain no-repeat;
+}
+
+.quill-ui .part.titlebar .quill-toolbar-right .codicon-play { --quill-glyph: url('./icons/run.svg'); }
+.quill-ui .part.titlebar .quill-toolbar-right .codicon-shield { --quill-glyph: url('./icons/check.svg'); }
+.quill-ui .part.titlebar .quill-toolbar-right .codicon-debug-stop { --quill-glyph: url('./icons/stop.svg'); }
+.quill-ui .part.titlebar .quill-toolbar-right .codicon-tools { --quill-glyph: url('./icons/build.svg'); }
+.quill-ui .part.titlebar .quill-toolbar-right .action-item.disabled .action-label::before { filter: grayscale(1); }
+
+.quill-ui.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .window-appicon:not(.codicon) { background-image: url('./icons/app.svg'); background-size: 18px; }
+
+/* ---- Tool window stripe ---- */
+
+/* The stripe sits on the window background; only the tool windows are cards. */
+.quill-ui.monaco-workbench.floating-panels .part.activitybar { border-color: transparent; background-color: transparent !important; }
+
+.quill-ui.monaco-workbench.floating-panels:not(.modern-ui-compact) .part.sidebar {
+	--modern-ui-floating-card-seam-left-color: var(--modern-ui-floating-card-edge-color);
+	--modern-ui-floating-card-seam-right-color: var(--modern-ui-floating-card-edge-color);
+	border-radius: var(--vscode-cornerRadius-large);
+}
+
+.quill-ui .part.activitybar :is(.active-item-indicator, .quill-stripe-button) { border-radius: 8px !important; }
+
+/* Keep the count clear of the icon's center. */
+.quill-ui.monaco-workbench .activitybar > .content :not(.monaco-menu) > .monaco-action-bar .badge .badge-content {
+	top: 1px;
+	right: 1px;
+	min-width: 13px;
+	height: 13px;
+	padding: 0 3px;
+	border-radius: 7px;
+	font-size: 8.5px;
+	line-height: 13px;
+}
+
+.quill-tool-stripe {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px; /* keep in step with QuillToolStripe.GAP */
+	width: var(--activity-bar-width, 36px);
+}
+
+.quill-tool-stripe .quill-stripe-button {
+	position: relative;
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px; /* keep in step with QuillToolStripe.BUTTON_SIZE */
+	padding: 0;
+	border: 0;
+	color: var(--vscode-activityBar-inactiveForeground);
+	background: transparent;
+	cursor: pointer;
+}
+
+.quill-tool-stripe .quill-stripe-button .codicon { font-size: 20px; color: inherit; }
+.quill-tool-stripe .quill-stripe-button .codicon-ellipsis { font-size: 16px; }
+.quill-tool-stripe .quill-stripe-button:hover { color: var(--vscode-modernActivityBarItem-hoverForeground); background-color: var(--vscode-modernActivityBarItem-hoverBackground); }
+.quill-tool-stripe .quill-stripe-button.checked { color: var(--vscode-modernActivityBarItem-activeForeground); background-color: var(--vscode-modernActivityBarItem-activeBackground); }
+.quill-tool-stripe .quill-stripe-button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+
+.quill-tool-stripe .quill-stripe-badge {
+	position: absolute;
+	top: 0;
+	right: 0;
+	min-width: 13px;
+	padding: 0 3px;
+	box-sizing: border-box;
+	border-radius: 7px;
+	color: var(--vscode-activityBarBadge-foreground);
+	background-color: var(--vscode-activityBarBadge-background);
+	font-size: 8.5px;
+	line-height: 13px;
+	text-align: center;
+}
+
+/* ---- Tool window headers ---- */
+
+/* The stripe switches bottom tool windows, so the panel header only names the open one. */
+.quill-ui .part.panel > .title > .composite-bar-container > .composite-bar .action-item:not(.checked) { display: none; }
+.quill-ui.monaco-workbench .part.panel > .title > .composite-bar-container > .composite-bar .action-item.checked .active-item-indicator { display: none; }
+.quill-ui.monaco-workbench .part.panel > .title > .composite-bar-container > .composite-bar .action-item.checked .action-label { font-size: 13px; font-weight: 600; color: var(--vscode-foreground) !important; background: transparent !important; }
+.quill-ui.monaco-workbench .part.panel > .title > .composite-bar-container > .composite-bar .action-item.checked .badge { display: none; }
+.quill-ui.monaco-workbench .part:is(.sidebar, .auxiliarybar) > .title > .title-label h2 { font-size: 13px; font-weight: 600; text-transform: none; }
+
+/* ---- Trees and lists ---- */
+
+.quill-ui .part:is(.sidebar, .panel, .auxiliarybar) .monaco-list:not(.quick-input-list) .monaco-list-row:is(.selected, .focused, :hover) { border-radius: 6px; }
+.quill-ui .explorer-folders-view .monaco-list-rows { padding: 0 6px; box-sizing: border-box; }
+
+/* ---- Editor tabs ---- */
+
+.quill-ui.modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title.tabs { --editor-group-tab-height: 28px !important; }
+.quill-ui.modern-ui-tabs .part.editor .tabs-container > .tab { border-radius: 8px; font-size: 13px !important; }
+.quill-ui.modern-ui-tabs .part.editor .tabs-container > .tab .tab-fill { border-radius: 8px; }
+
+/* ---- Status bar ---- */
+
+.quill-ui .part.statusbar { font-size: 12px; }
+.quill-ui .part.statusbar [id='quill.navigationBar'] .codicon-chevron-right { font-size: 12px; opacity: .55; }
+
+/* Only worth its space while connected to a remote. */
+.quill-ui .part.statusbar [id='status.host']:not(.has-background-color) { display: none; }
+
+/* The main toolbar shows the branch and its actions. */
+.quill-ui .part.statusbar [id^='status.scm.'] { display: none !important; }
+
+/* ---- Popups ---- */
+
+.quill-ui .quick-input-widget { border-radius: 12px !important; }
+.quill-ui .quick-input-widget .monaco-list-row { border-radius: 6px; }
+.quill-ui .monaco-menu-container, .quill-ui .monaco-menu { border-radius: 10px; }
+
+/* ---- Empty editor ---- */
+
+.quill-ui.monaco-workbench .part.editor .editor-group-watermark .letterpress { display: none; }

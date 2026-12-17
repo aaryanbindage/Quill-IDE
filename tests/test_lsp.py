@@ -95,6 +95,9 @@ with tempfile.TemporaryDirectory() as d:
     names = [s["name"] for s in syms]
     check("document symbols list classes", names == ["Animal", "Dog", "Main"], names)
     check("symbols have members", [x["name"] for x in syms[1]["children"]] == ["speak", "fetch"], syms[1])
+    details = {x["name"]: x["detail"] for x in syms[0]["children"] + syms[2]["children"]}
+    check("symbol details are signatures", details.get("speak") == "speak() -> str", details)
+    check("static symbol detail keeps its keyword", details.get("main") == "static main() -> void", details)
 
     lines = GOOD.split("\n")
     li = next(i for i, l in enumerate(lines) if "print(d.speak" in l)

@@ -3,14 +3,47 @@
 An IDE for the [Quill language](https://github.com/aaryanbindage/Quill), built as a fork of
 VS Code (Code-OSS) with a JetBrains-style look.
 
-This repository holds only what Quill IDE changes. `scripts/setup.sh` clones VS Code,
-applies these changes, and builds it.
+This repository holds only what Quill IDE changes. `scripts/setup.sh` fetches VS Code at a pinned
+commit, applies these changes, and builds it.
 
 | Path | What it is |
 |---|---|
-| `extensions/quill` | Built-in extension: `.ql` syntax, snippets, Darcula and light themes, Run/Build commands, bundled compiler |
-| `patches/product.json.patch` | Branding (name, data folder, bundle id) and JetBrains-style default settings |
+| `extensions/quill` | Built-in extension: `.ql` syntax, snippets, Quill Dark / Quill Light / Quill Darcula themes, Quill file icons, Run/Build commands, bundled compiler |
+| `overlay/` | New workbench source files, copied into VS Code: main toolbar widgets, tool window stripe, default settings, styles, fonts and icons |
+| `patches/workbench.patch` | Changes to VS Code's own workbench files to fit the toolbar and stripe in |
+| `patches/product.json.patch` | Branding (name, data folder, bundle id) |
+| `patches/installer.patch` | Windows installer branding |
 | `scripts/setup.sh` | Clone, patch, install, compile |
+
+## Look
+
+Quill IDE follows the layout of JetBrains IDEs (the "New UI" with Islands):
+
+- **Main toolbar** across the top: project switcher, VCS branch menu, run configuration
+  (*Current File* or any `.ql` file), Run, Memory Check, Stop, Build, Search Everywhere and Settings.
+  On Windows and Linux the menus sit behind the ☰ button at the left of the toolbar.
+- **Tool window stripe** on the left: Project, Search, Commit, Structure, Run and Debug and
+  Plugins at the top; Output, Terminal and Problems at the bottom. Click a button to open or close
+  its tool window.
+- **Islands**: the editor and tool windows are rounded panels on a darker window background.
+  Pill-shaped editor tabs, and the file path is in the status bar instead of breadcrumbs.
+- Themes **Quill Dark** (default), **Quill Light** and the classic **Quill Darcula**, plus the
+  **Quill Icons** file icon theme. JetBrains Mono (editor) and Inter (interface) are bundled; both
+  are under the SIL Open Font License (see `overlay/.../quill/browser/media/*.OFL.txt`). The icons
+  are Quill's own drawings.
+- Press <kbd>Shift</kbd> twice for Search Everywhere.
+
+The defaults are set in `overlay/src/vs/workbench/contrib/quill/browser/quillDefaults.ts` and can all
+be changed in Settings. AI chat features are off by default; to turn them on, set
+`"chat.disableAIFeatures": false`.
+
+## Updating VS Code
+
+`scripts/prepare.sh` pins the VS Code commit in `VSCODE_COMMIT`. To move to a newer one: change it,
+run `scripts/prepare.sh` into a fresh folder, fix any patch that does not apply, then regenerate the
+patches from that folder with `git diff -- src > patches/workbench.patch` (and likewise for
+`product.json` and `build/win32/code.iss`). The script stops with an error when a patch does not
+apply, rather than building an IDE without it.
 
 ## Platforms
 
