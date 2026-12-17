@@ -1,5 +1,5 @@
 diff --git a/product.json b/product.json
-index dfa7a76a..681618e7 100644
+index dfa7a76a..e0a3f5e7 100644
 --- a/product.json
 +++ b/product.json
 @@ -1,10 +1,10 @@
@@ -19,7 +19,7 @@ index dfa7a76a..681618e7 100644
  	"licenseName": "MIT",
  	"licenseUrl": "https://github.com/microsoft/vscode/blob/main/LICENSE.txt",
  	"serverLicenseUrl": "https://github.com/microsoft/vscode/blob/main/LICENSE.txt",
-@@ -14,29 +14,58 @@
+@@ -14,27 +14,27 @@
  	"serverApplicationName": "code-server-oss",
  	"serverDataFolderName": ".vscode-server-oss",
  	"tunnelApplicationName": "code-tunnel-oss",
@@ -61,35 +61,4 @@ index dfa7a76a..681618e7 100644
 +	"urlProtocol": "quill-ide",
  	"agentsTelemetryAppName": "agents",
  	"webviewContentExternalBaseUrlTemplate": "https://{{uuid}}.vscode-cdn.net/insider/ef65ac1ba57f57f2a3961bfe94aa20481caca4c6/out/vs/workbench/contrib/webview/browser/pre/",
-+	"configurationDefaults": {
-+		"workbench.colorTheme": "Quill Darcula",
-+		"workbench.startupEditor": "none",
-+		"workbench.tips.enabled": false,
-+		"workbench.tree.indent": 14,
-+		"workbench.editor.showTabs": "multiple",
-+		"workbench.editor.tabActionLocation": "left",
-+		"workbench.layoutControl.enabled": false,
-+		"window.commandCenter": false,
-+		"window.titleBarStyle": "custom",
-+		"window.title": "${rootName}${separator}${activeEditorShort}",
-+		"editor.fontFamily": "'JetBrains Mono', Menlo, 'SF Mono', monospace",
-+		"editor.fontSize": 13,
-+		"editor.lineHeight": 1.5,
-+		"editor.fontLigatures": true,
-+		"editor.minimap.enabled": false,
-+		"editor.renderLineHighlight": "all",
-+		"editor.guides.bracketPairs": false,
-+		"editor.stickyScroll.enabled": true,
-+		"editor.cursorSmoothCaretAnimation": "on",
-+		"editor.smoothScrolling": true,
-+		"editor.inlayHints.enabled": "on",
-+		"breadcrumbs.enabled": true,
-+		"explorer.compactFolders": true,
-+		"explorer.confirmDragAndDrop": false,
-+		"telemetry.telemetryLevel": "off",
-+		"files.autoSave": "onFocusChange",
-+		"[quill]": { "editor.tabSize": 4, "editor.insertSpaces": true, "editor.detectIndentation": false }
-+	},
  	"builtInExtensions": [
- 		{
- 			"name": "ms-vscode.js-debug-companion",

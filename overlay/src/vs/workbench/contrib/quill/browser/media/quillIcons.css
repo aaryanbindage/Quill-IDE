@@ -1,0 +1,29 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) aaryanbindage. All rights reserved.
+ *  Licensed under the MIT License.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Tool window icons. Drawn as masks so that they take the theme's icon color. */
+.quill-ui .part.activitybar .codicon:is(.codicon-explorer-view-icon, .codicon-source-control-view-icon, .codicon-search-view-icon, .codicon-run-view-icon, .codicon-extensions-view-icon, .codicon-terminal-view-icon, .codicon-markers-view-icon, .codicon-output-view-icon, .codicon-debug-console-view-icon, .codicon-test-view-icon, .codicon-ports-view-icon, .codicon-comments-view-icon, .codicon-outline-view-icon)::before {
+	content: '';
+	display: block;
+	width: 20px;
+	height: 20px;
+	background-color: currentColor;
+	-webkit-mask: var(--quill-tool-icon) center / 20px 20px no-repeat;
+	mask: var(--quill-tool-icon) center / 20px 20px no-repeat;
+}
+
+.quill-ui .codicon-explorer-view-icon { --quill-tool-icon: url('./icons/tool-project.svg'); }
+.quill-ui .codicon-source-control-view-icon { --quill-tool-icon: url('./icons/tool-commit.svg'); }
+.quill-ui .codicon-search-view-icon { --quill-tool-icon: url('./icons/tool-search.svg'); }
+.quill-ui .codicon-run-view-icon { --quill-tool-icon: url('./icons/tool-run.svg'); }
+.quill-ui .codicon-extensions-view-icon { --quill-tool-icon: url('./icons/tool-plugins.svg'); }
+.quill-ui .codicon-terminal-view-icon { --quill-tool-icon: url('./icons/tool-terminal.svg'); }
+.quill-ui .codicon-markers-view-icon { --quill-tool-icon: url('./icons/tool-problems.svg'); }
+.quill-ui .codicon-output-view-icon { --quill-tool-icon: url('./icons/tool-output.svg'); }
+.quill-ui .codicon-debug-console-view-icon { --quill-tool-icon: url('./icons/tool-debug-console.svg'); }
+.quill-ui .codicon-test-view-icon { --quill-tool-icon: url('./icons/tool-tests.svg'); }
+.quill-ui .codicon-ports-view-icon { --quill-tool-icon: url('./icons/tool-ports.svg'); }
+.quill-ui .codicon-comments-view-icon { --quill-tool-icon: url('./icons/tool-comments.svg'); }
+.quill-ui .codicon-outline-view-icon { --quill-tool-icon: url('./icons/tool-structure.svg'); }
