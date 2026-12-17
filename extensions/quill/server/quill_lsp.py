@@ -682,5 +682,21 @@ def main():
         handle(msg, pending)
 
 
+def run():
+    code = 0
+    try:
+        main()
+    except SystemExit as e:
+        code = e.code if isinstance(e.code, int) else 0
+    finally:
+        try:
+            sys.stdout.flush()
+        except (BrokenPipeError, OSError, ValueError):
+            pass
+    # Leave without the interpreter's shutdown: the reader thread is still blocked on stdin,
+    # and closing stdin under it makes Python abort ("Python quit unexpectedly" on macOS).
+    os._exit(code)
+
+
 if __name__ == "__main__":
-    main()
+    run()

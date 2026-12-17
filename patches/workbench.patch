@@ -106,6 +106,160 @@ index ae0a09c3..dc5a2714 100644
  			}
  		}
  		super.layout(width, height);
+diff --git a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts b/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
+index 18769852..1b81b598 100644
+--- a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
++++ b/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
+@@ -9,12 +9,12 @@ import { BaseActionViewItem } from '../../../../base/browser/ui/actionbar/action
+ import { renderIcon } from '../../../../base/browser/ui/iconLabel/iconLabels.js';
+ import { KeybindingLabel } from '../../../../base/browser/ui/keybindingLabel/keybindingLabel.js';
+ import { Action, IAction } from '../../../../base/common/actions.js';
+-import { coalesce, shuffle } from '../../../../base/common/arrays.js';
++import { shuffle } from '../../../../base/common/arrays.js';
+ import { Codicon } from '../../../../base/common/codicons.js';
+ import { isCancellationError } from '../../../../base/common/errors.js';
+ import { ResolvedKeybinding } from '../../../../base/common/keybindings.js';
+ import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
+-import { isMacintosh, isWeb, OS } from '../../../../base/common/platform.js';
++import { isWeb, OS } from '../../../../base/common/platform.js';
+ import { ThemeIcon } from '../../../../base/common/themables.js';
+ import { localize } from '../../../../nls.js';
+ import { MenuId } from '../../../../platform/actions/common/actions.js';
+@@ -41,29 +41,11 @@ interface WatermarkEntry {
+ 	};
+ }
+ 
+-const showChatContextKey = ContextKeyExpr.and(ContextKeyExpr.equals('chatSetupHidden', false), ContextKeyExpr.equals('chatSetupDisabledInWorkspace', false));
+ 
+-const openChat: WatermarkEntry = {
+-	text: localize('watermark.openChat', "Open Chat"), id: 'workbench.action.chat.open',
+-	icon: registerIcon('watermark-chat', Codicon.chatSparkle, localize('watermark.chatIcon', "Icon for opening chat in the editor watermark.")),
+-	when: { native: showChatContextKey, web: showChatContextKey }
+-};
+-const showCommands: WatermarkEntry = {
+-	text: localize('watermark.showCommands', "Show All Commands"), id: 'workbench.action.showCommands',
+-	icon: registerIcon('watermark-commands', Codicon.listSelection, localize('watermark.commandsIcon', "Icon for showing all commands in the editor watermark."))
+-};
+ const gotoFile: WatermarkEntry = {
+ 	text: localize('watermark.quickAccess', "Go to File"), id: 'workbench.action.quickOpen',
+ 	icon: registerIcon('watermark-quick-open', Codicon.goToFile, localize('watermark.quickOpenIcon', "Icon for going to a file in the editor watermark."))
+ };
+-const openFile: WatermarkEntry = {
+-	text: localize('watermark.openFile', "Open File"), id: 'workbench.action.files.openFile',
+-	icon: registerIcon('watermark-open-file', Codicon.goToFile, localize('watermark.openFileIcon', "Icon for opening a file in the editor watermark."))
+-};
+-const openFolder: WatermarkEntry = {
+-	text: localize('watermark.openFolder', "Open Folder"), id: 'workbench.action.files.openFolder',
+-	icon: registerIcon('watermark-open-folder', Codicon.folderOpened, localize('watermark.openFolderIcon', "Icon for opening a folder in the editor watermark."))
+-};
+ const openFileOrFolder: WatermarkEntry = {
+ 	text: localize('watermark.openFileFolder', "Open File or Folder"), id: 'workbench.action.files.openFileFolder',
+ 	icon: registerIcon('watermark-open-file-folder', Codicon.folderOpened, localize('watermark.openFileFolderIcon', "Icon for opening a file or folder in the editor watermark."))
+@@ -72,10 +54,6 @@ const openRecent: WatermarkEntry = {
+ 	text: localize('watermark.openRecent', "Open Recent"), id: 'workbench.action.openRecent',
+ 	icon: registerIcon('watermark-open-recent', Codicon.history, localize('watermark.openRecentIcon', "Icon for opening a recent workspace in the editor watermark."))
+ };
+-const newUntitledFile: WatermarkEntry = {
+-	text: localize('watermark.newUntitledFile', "New Untitled Text File"), id: 'workbench.action.files.newUntitledFile',
+-	icon: registerIcon('watermark-new-file', Codicon.newFile, localize('watermark.newFileIcon', "Icon for creating a file in the editor watermark."))
+-};
+ const findInFiles: WatermarkEntry = {
+ 	text: localize('watermark.findInFiles', "Find in Files"), id: 'workbench.action.findInFiles',
+ 	icon: registerIcon('watermark-find-in-files', Codicon.search, localize('watermark.findInFilesIcon', "Icon for finding in files in the editor watermark."))
+@@ -85,37 +63,46 @@ const toggleTerminal: WatermarkEntry = {
+ 	icon: registerIcon('watermark-terminal', Codicon.terminal, localize('watermark.terminalIcon', "Icon for toggling the terminal in the editor watermark.")),
+ 	when: { web: ContextKeyExpr.equals('terminalProcessSupported', true) }
+ };
+-const startDebugging: WatermarkEntry = {
+-	text: localize('watermark.startDebugging', "Start Debugging"), id: 'workbench.action.debug.start',
+-	icon: registerIcon('watermark-debug', Codicon.debugStart, localize('watermark.debugIcon', "Icon for starting debugging in the editor watermark.")),
+-	when: { web: ContextKeyExpr.equals('terminalProcessSupported', true) }
+-};
+ const openSettings: WatermarkEntry = {
+ 	text: localize('watermark.openSettings', "Open Settings"), id: 'workbench.action.openSettings',
+ 	icon: registerIcon('watermark-settings', Codicon.settings, localize('watermark.settingsIcon', "Icon for opening settings in the editor watermark."))
+ };
+ 
+-const baseEntries: WatermarkEntry[] = [
+-	openChat,
+-	showCommands,
+-];
++// Quill: the hints of an empty IntelliJ IDEA editor
++const searchEverywhere: WatermarkEntry = {
++	text: localize('watermark.quillSearchEverywhere', "Search Everywhere"), id: 'quill.searchEverywhere',
++	icon: registerIcon('watermark-search-everywhere', Codicon.search, localize('watermark.quillSearchEverywhereIcon', "Icon for Search Everywhere in the editor watermark."))
++};
++const recentFiles: WatermarkEntry = {
++	text: localize('watermark.quillRecentFiles', "Recent Files"), id: 'workbench.action.showAllEditorsByMostRecentlyUsed',
++	icon: registerIcon('watermark-recent-files', Codicon.history, localize('watermark.quillRecentFilesIcon', "Icon for recent files in the editor watermark."))
++};
++const runFile: WatermarkEntry = {
++	text: localize('watermark.quillRun', "Run"), id: 'quill.toolbar.run',
++	icon: registerIcon('watermark-run', Codicon.play, localize('watermark.quillRunIcon', "Icon for running in the editor watermark."))
++};
++const newProject: WatermarkEntry = {
++	text: localize('watermark.quillNewProject', "New Project"), id: 'quill.newProject',
++	icon: registerIcon('watermark-new-project', Codicon.newFolder, localize('watermark.quillNewProjectIcon', "Icon for a new project in the editor watermark."))
++};
+ 
+-const emptyWindowEntries: WatermarkEntry[] = coalesce([
+-	...baseEntries,
+-	openRecent,
+-	...(isMacintosh && !isWeb ? [openFileOrFolder] : [openFile, openFolder]),
+-	isMacintosh && !isWeb ? newUntitledFile : undefined, // fill in one more on macOS to get to 5 entries
+-]);
++const emptyWindowEntries: WatermarkEntry[] = [
++	searchEverywhere,
++	{ ...openFileOrFolder, text: localize('watermark.quillOpen', "Open") },
++	{ ...openRecent, text: localize('watermark.quillRecentProjects', "Recent Projects") },
++	newProject,
++];
+ 
+ const workspaceEntries: WatermarkEntry[] = [
+-	...baseEntries,
++	searchEverywhere,
++	gotoFile,
++	recentFiles,
++	runFile,
++	toggleTerminal,
+ ];
+ 
+ const otherEntries: WatermarkEntry[] = [
+-	gotoFile,
+ 	findInFiles,
+-	startDebugging,
+-	toggleTerminal,
+ 	openSettings,
+ ];
+ 
+diff --git a/src/vs/workbench/browser/parts/editor/editorStatus.ts b/src/vs/workbench/browser/parts/editor/editorStatus.ts
+index 05a7a113..b3d96360 100644
+--- a/src/vs/workbench/browser/parts/editor/editorStatus.ts
++++ b/src/vs/workbench/browser/parts/editor/editorStatus.ts
+@@ -335,8 +335,8 @@ class StatusInputMode extends Disposable {
+ 	}
+ }
+ 
+-const nlsSingleSelectionRange = localize('singleSelectionRange', "Ln {0}, Col {1} ({2} selected)");
+-const nlsSingleSelection = localize('singleSelection', "Ln {0}, Col {1}");
++const nlsSingleSelectionRange = localize('singleSelectionRange', "{0}:{1} ({2} chars)");
++const nlsSingleSelection = localize('singleSelection', "{0}:{1}");
+ const nlsMultiSelectionRange = localize('multiSelectionRange', "{0} selections ({1} characters selected)");
+ const nlsMultiSelection = localize('multiSelection', "{0} selections");
+ const nlsEOLLF = localize('endOfLineLineFeed', "LF");
+@@ -801,9 +801,9 @@ class EditorStatus extends Disposable {
+ 				update.indentation = (
+ 					modelOpts.insertSpaces
+ 						? modelOpts.tabSize === modelOpts.indentSize
+-							? localize('spacesSize', "Spaces: {0}", modelOpts.indentSize)
+-							: localize('spacesAndTabsSize', "Spaces: {0} (Tab Size: {1})", modelOpts.indentSize, modelOpts.tabSize)
+-						: localize({ key: 'tabSize', comment: ['Tab corresponds to the tab key'] }, "Tab Size: {0}", modelOpts.tabSize)
++							? localize('spacesSize', "{0} spaces", modelOpts.indentSize)
++							: localize('spacesAndTabsSize', "{0} spaces (tab {1})", modelOpts.indentSize, modelOpts.tabSize)
++						: localize({ key: 'tabSize', comment: ['Tab corresponds to the tab key'] }, "Tab ({0})", modelOpts.tabSize)
+ 				);
+ 			}
+ 		}
 diff --git a/src/vs/workbench/browser/parts/globalCompositeBar.ts b/src/vs/workbench/browser/parts/globalCompositeBar.ts
 index d0f5bd1b..2aec8954 100644
 --- a/src/vs/workbench/browser/parts/globalCompositeBar.ts
@@ -119,6 +273,19 @@ index d0f5bd1b..2aec8954 100644
  }
  
  function setAccountsActionVisible(storageService: IStorageService, visible: boolean) {
+diff --git a/src/vs/workbench/browser/parts/panel/panelActions.ts b/src/vs/workbench/browser/parts/panel/panelActions.ts
+index ee78e266..cacb92e0 100644
+--- a/src/vs/workbench/browser/parts/panel/panelActions.ts
++++ b/src/vs/workbench/browser/parts/panel/panelActions.ts
+@@ -23,7 +23,7 @@ import { KeybindingWeight } from '../../../../platform/keybinding/common/keybind
+ import { SwitchCompositeViewAction } from '../compositeBarActions.js';
+ 
+ const maximizeIcon = registerIcon('panel-maximize', Codicon.screenFull, localize('maximizeIcon', 'Icon to maximize a panel.'));
+-const closeIcon = registerIcon('panel-close', Codicon.close, localize('closeIcon', 'Icon to close a panel.'));
++const closeIcon = registerIcon('panel-close', Codicon.remove, localize('closeIcon', 'Icon to close a panel.')); // Quill: tool windows hide with "–"
+ const panelIcon = registerIcon('panel-layout-icon', Codicon.layoutPanel, localize('togglePanelOffIcon', 'Icon to toggle the panel off when it is on.'));
+ const panelOffIcon = registerIcon('panel-layout-icon-off', Codicon.layoutPanelOff, localize('togglePanelOnIcon', 'Icon to toggle the panel on when it is off.'));
+ 
 diff --git a/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts b/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
 index 9c530bfb..12f7d3a2 100644
 --- a/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts
@@ -478,6 +645,277 @@ index 1881f938..0293b11c 100644
  			globalActivities: undefined,
  			options: { orientation: ActionsOrientation.HORIZONTAL },
  			compositeBar: { layout: dimension => { laidOut = dimension; } },
+diff --git a/src/vs/workbench/test/browser/parts/editor/editorGroupWatermark.test.ts b/src/vs/workbench/test/browser/parts/editor/editorGroupWatermark.test.ts
+index 5795bc3c..36ef29a6 100644
+--- a/src/vs/workbench/test/browser/parts/editor/editorGroupWatermark.test.ts
++++ b/src/vs/workbench/test/browser/parts/editor/editorGroupWatermark.test.ts
+@@ -10,7 +10,7 @@ import { Emitter, Event } from '../../../../../base/common/event.js';
+ import { KeyCode } from '../../../../../base/common/keyCodes.js';
+ import { KeyCodeChord, ResolvedKeybinding } from '../../../../../base/common/keybindings.js';
+ import { toDisposable } from '../../../../../base/common/lifecycle.js';
+-import { isMacintosh, isWeb, OS } from '../../../../../base/common/platform.js';
++import { isMacintosh, OS } from '../../../../../base/common/platform.js';
+ import { mock } from '../../../../../base/test/common/mock.js';
+ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
+ import { CommandsRegistry, ICommandService } from '../../../../../platform/commands/common/commands.js';
+@@ -22,7 +22,6 @@ import { USLayoutResolvedKeybinding } from '../../../../../platform/keybinding/c
+ import { MockContextKeyService, MockKeybindingService } from '../../../../../platform/keybinding/test/common/mockKeybindingService.js';
+ import { INotificationService, NotificationMessage } from '../../../../../platform/notification/common/notification.js';
+ import { TestNotificationService } from '../../../../../platform/notification/test/common/testNotificationService.js';
+-import { IStorageService, StorageScope, StorageTarget } from '../../../../../platform/storage/common/storage.js';
+ import { getIconRegistry } from '../../../../../platform/theme/common/iconRegistry.js';
+ import { IWorkspaceContextService, WorkbenchState } from '../../../../../platform/workspace/common/workspace.js';
+ import { EditorGroupWatermark } from '../../../../browser/parts/editor/editorGroupWatermark.js';
+@@ -38,7 +37,7 @@ suite('EditorGroupWatermark', () => {
+ 	let keybindingLookups: string[];
+ 	let keybindingsChanged: Emitter<void>;
+ 	let workbenchState: WorkbenchState;
+-	let chatEnabled: boolean;
++	let contextMatches: boolean;
+ 	let executedCommands: string[];
+ 	let commandError: Error | undefined;
+ 	let notificationReceived: Emitter<NotificationMessage>;
+@@ -85,13 +84,13 @@ suite('EditorGroupWatermark', () => {
+ 		instantiationService = workbenchInstantiationService({ configurationService: () => configurationService }, disposables);
+ 		keybindingsChanged = disposables.add(new Emitter<void>());
+ 		keybindings = new Map([
+-			['workbench.action.chat.open', keybinding(KeyCode.KeyI)],
+-			['workbench.action.showCommands', keybinding(KeyCode.KeyP)],
+-			['workbench.action.openSettings', keybinding(KeyCode.Comma)],
++			['quill.searchEverywhere', keybinding(KeyCode.KeyI)],
++			['workbench.action.quickOpen', keybinding(KeyCode.KeyP)],
++			['workbench.action.showAllEditorsByMostRecentlyUsed', keybinding(KeyCode.Comma)],
+ 		]);
+ 		keybindingLookups = [];
+ 		workbenchState = WorkbenchState.FOLDER;
+-		chatEnabled = true;
++		contextMatches = true;
+ 		executedCommands = [];
+ 		commandError = undefined;
+ 		notificationReceived = disposables.add(new Emitter<NotificationMessage>());
+@@ -120,7 +119,7 @@ suite('EditorGroupWatermark', () => {
+ 		contextChanged = disposables.add(new Emitter<IContextKeyChangeEvent>());
+ 		instantiationService.stub(IContextKeyService, new class extends MockContextKeyService {
+ 			override get onDidChangeContext() { return contextChanged.event; }
+-			override contextMatchesRules() { return chatEnabled; }
++			override contextMatchesRules() { return contextMatches; }
+ 		});
+ 		instantiationService.stub(IWorkspaceContextService, new class extends TestContextService {
+ 			override getWorkbenchState() { return workbenchState; }
+@@ -128,15 +127,13 @@ suite('EditorGroupWatermark', () => {
+ 
+ 		for (const id of [
+ 			...keybindings.keys(),
+-			'workbench.action.quickOpen',
+-			'workbench.action.files.openFile',
+-			'workbench.action.files.openFolder',
+ 			'workbench.action.files.openFileFolder',
+ 			'workbench.action.openRecent',
+-			'workbench.action.files.newUntitledFile',
++			'quill.newProject',
++			'quill.toolbar.run',
+ 			'workbench.action.findInFiles',
+ 			'workbench.action.terminal.toggleTerminal',
+-			'workbench.action.debug.start',
++			'workbench.action.openSettings',
+ 		]) {
+ 			disposables.add(CommandsRegistry.registerCommand(id, () => { }));
+ 		}
+@@ -146,24 +143,24 @@ suite('EditorGroupWatermark', () => {
+ 		render();
+ 
+ 		assert.deepStrictEqual(rows(), [
+-			{ label: 'Open Chat', icon: 'codicon codicon-watermark-chat watermark-icon', iconHidden: 'true', keybinding: keybindings.get('workbench.action.chat.open')?.getAriaLabel() },
+-			{ label: 'Show All Commands', icon: 'codicon codicon-watermark-commands watermark-icon', iconHidden: 'true', keybinding: keybindings.get('workbench.action.showCommands')?.getAriaLabel() },
+-			{ label: 'Open Settings', icon: 'codicon codicon-watermark-settings watermark-icon', iconHidden: 'true', keybinding: keybindings.get('workbench.action.openSettings')?.getAriaLabel() },
++			{ label: 'Search Everywhere', icon: 'codicon codicon-watermark-search-everywhere watermark-icon', iconHidden: 'true', keybinding: keybindings.get('quill.searchEverywhere')?.getAriaLabel() },
++			{ label: 'Go to File', icon: 'codicon codicon-watermark-quick-open watermark-icon', iconHidden: 'true', keybinding: keybindings.get('workbench.action.quickOpen')?.getAriaLabel() },
++			{ label: 'Recent Files', icon: 'codicon codicon-watermark-recent-files watermark-icon', iconHidden: 'true', keybinding: keybindings.get('workbench.action.showAllEditorsByMostRecentlyUsed')?.getAriaLabel() },
+ 		]);
+ 	});
+ 
+-	test('uses consistent Chat and Settings glyphs and a command-picker glyph distinct from Terminal', () => {
++	test('uses IntelliJ IDEA style glyphs for the Quill shortcuts', () => {
+ 		const registry = getIconRegistry();
+ 
+ 		assert.deepStrictEqual({
+-			chat: registry.getIcon('watermark-chat')?.defaults,
+-			commands: registry.getIcon('watermark-commands')?.defaults,
+-			settings: registry.getIcon('watermark-settings')?.defaults,
++			searchEverywhere: registry.getIcon('watermark-search-everywhere')?.defaults,
++			recentFiles: registry.getIcon('watermark-recent-files')?.defaults,
++			run: registry.getIcon('watermark-run')?.defaults,
+ 			terminal: registry.getIcon('watermark-terminal')?.defaults,
+ 		}, {
+-			chat: Codicon.chatSparkle,
+-			commands: Codicon.listSelection,
+-			settings: Codicon.settings,
++			searchEverywhere: Codicon.search,
++			recentFiles: Codicon.history,
++			run: Codicon.play,
+ 			terminal: Codicon.terminal,
+ 		});
+ 	});
+@@ -174,7 +171,7 @@ suite('EditorGroupWatermark', () => {
+ 			row.click();
+ 		}
+ 
+-		assert.deepStrictEqual(executedCommands, ['workbench.action.chat.open', 'workbench.action.showCommands', 'workbench.action.openSettings']);
++		assert.deepStrictEqual(executedCommands, ['quill.searchEverywhere', 'workbench.action.quickOpen', 'workbench.action.showAllEditorsByMostRecentlyUsed']);
+ 	});
+ 
+ 	test('renders each shortcut as a single interactive anchor without nested anchors', () => {
+@@ -197,7 +194,7 @@ suite('EditorGroupWatermark', () => {
+ 			container.querySelector<HTMLElement>(`.watermark-entry ${selector}`)!.click();
+ 		}
+ 
+-		assert.deepStrictEqual(executedCommands, Array(3).fill('workbench.action.chat.open'));
++		assert.deepStrictEqual(executedCommands, Array(3).fill('quill.searchEverywhere'));
+ 	});
+ 
+ 	test('exposes accessible button labels and a keyboard-reachable toolbar', () => {
+@@ -214,7 +211,7 @@ suite('EditorGroupWatermark', () => {
+ 			toolbarLabel: 'Editor Shortcuts',
+ 			buttons: [...keybindings.values()].map((keybinding, index) => ({
+ 				role: 'button',
+-				label: `${['Open Chat', 'Show All Commands', 'Open Settings'][index]} (${keybinding.getAriaLabel()})`,
++				label: `${['Search Everywhere', 'Go to File', 'Recent Files'][index]} (${keybinding.getAriaLabel()})`,
+ 				tabIndex: index === 0 ? 0 : -1,
+ 			})),
+ 		});
+@@ -228,7 +225,7 @@ suite('EditorGroupWatermark', () => {
+ 			pressKey(row, 'Tab', 9);
+ 			pressKey(row, key, keyCode);
+ 
+-			assert.deepStrictEqual(executedCommands, ['workbench.action.chat.open']);
++			assert.deepStrictEqual(executedCommands, ['quill.searchEverywhere']);
+ 		});
+ 	}
+ 
+@@ -269,8 +266,8 @@ suite('EditorGroupWatermark', () => {
+ 	test('updates keybindings without duplicating rows or icons and removes unbound shortcuts', () => {
+ 		render();
+ 		const updatedKeybinding = keybinding(KeyCode.KeyO);
+-		keybindings.set('workbench.action.chat.open', updatedKeybinding);
+-		keybindings.delete('workbench.action.openSettings');
++		keybindings.set('quill.searchEverywhere', updatedKeybinding);
++		keybindings.delete('workbench.action.showAllEditorsByMostRecentlyUsed');
+ 		keybindingsChanged.fire();
+ 		keybindingsChanged.fire();
+ 
+@@ -279,7 +276,7 @@ suite('EditorGroupWatermark', () => {
+ 			icons: container.querySelectorAll('.codicon').length,
+ 			keybinding: rows()[0].keybinding,
+ 		}, {
+-			labels: ['Open Chat', 'Show All Commands'],
++			labels: ['Search Everywhere', 'Go to File'],
+ 			icons: 2,
+ 			keybinding: updatedKeybinding.getAriaLabel(),
+ 		});
+@@ -291,51 +288,17 @@ suite('EditorGroupWatermark', () => {
+ 		keybindingsChanged.fire();
+ 
+ 		assert.deepStrictEqual(keybindingLookups, [
+-			'workbench.action.chat.open',
+-			'workbench.action.showCommands',
+-			'workbench.action.openSettings',
++			'quill.searchEverywhere',
++			'workbench.action.quickOpen',
++			'workbench.action.showAllEditorsByMostRecentlyUsed',
+ 		]);
+ 	});
+ 
+-	test('keeps chat hidden when its context condition does not match', () => {
+-		chatEnabled = false;
+-		render();
+-
+-		assert.deepStrictEqual(rows().map(row => row.label), ['Show All Commands', 'Open Settings']);
+-	});
+-
+-	test('hides and restores chat when its context condition changes after rendering', () => {
+-		render();
+-		chatEnabled = false;
+-		changeContext('chatSetupHidden');
+-		const disabledLabels = rows().map(row => row.label);
+-		chatEnabled = true;
+-		changeContext('chatSetupHidden');
+-
+-		assert.deepStrictEqual({ disabledLabels, enabledLabels: rows().map(row => row.label) }, {
+-			disabledLabels: ['Show All Commands', 'Open Settings'],
+-			enabledLabels: ['Open Chat', 'Show All Commands', 'Open Settings'],
+-		});
+-	});
+-
+-	test('drops chat cached from a previous session once its context condition no longer matches', () => {
+-		instantiationService.get(IStorageService).store('editorGroupWatermark.whenConditions', JSON.stringify({ 'workbench.action.chat.open': true }), StorageScope.PROFILE, StorageTarget.MACHINE);
+-		chatEnabled = false;
+-		render();
+-		const cachedLabels = rows().map(row => row.label);
+-		changeContext('chatSetupDisabledInWorkspace');
+-
+-		assert.deepStrictEqual({ cachedLabels, labels: rows().map(row => row.label) }, {
+-			cachedLabels: ['Open Chat', 'Show All Commands', 'Open Settings'],
+-			labels: ['Show All Commands', 'Open Settings'],
+-		});
+-	});
+-
+ 	test('does not re-render for context changes that keep the visible shortcuts unchanged', () => {
+ 		render();
+ 		const before = [...container.querySelectorAll('.watermark-entry')];
+ 		changeContext('someUnrelatedKey');
+-		changeContext('chatSetupHidden');
++		changeContext('terminalProcessSupported');
+ 
+ 		assert.deepStrictEqual([...container.querySelectorAll('.watermark-entry')].map((row, index) => row === before[index]), [true, true, true]);
+ 	});
+@@ -359,34 +322,33 @@ suite('EditorGroupWatermark', () => {
+ 
+ 		assert.deepStrictEqual({ hiddenRows, labels: rows().map(row => row.label) }, {
+ 			hiddenRows: [],
+-			labels: ['Open Chat', 'Show All Commands', 'Open Settings'],
++			labels: ['Search Everywhere', 'Go to File', 'Recent Files'],
+ 		});
+ 	});
+ 
+-	test('renders file and folder icons in an empty window', () => {
++	test('renders the project shortcuts in an empty window', () => {
+ 		workbenchState = WorkbenchState.EMPTY;
+-		for (const id of ['openFile', 'openFolder', 'openFileFolder', 'newUntitledFile']) {
+-			keybindings.set(`workbench.action.files.${id}`, keybinding(KeyCode.KeyO));
+-		}
++		keybindings.set('workbench.action.files.openFileFolder', keybinding(KeyCode.KeyO));
+ 		keybindings.set('workbench.action.openRecent', keybinding(KeyCode.KeyR));
++		keybindings.set('quill.newProject', keybinding(KeyCode.KeyN));
+ 		render();
+ 
+-		assert.deepStrictEqual(rows().map(row => row.icon), [
+-			'codicon codicon-watermark-chat watermark-icon',
+-			'codicon codicon-watermark-commands watermark-icon',
+-			'codicon codicon-watermark-open-recent watermark-icon',
+-			...(isMacintosh && !isWeb ? ['codicon codicon-watermark-open-file-folder watermark-icon', 'codicon codicon-watermark-new-file watermark-icon'] : ['codicon codicon-watermark-open-file watermark-icon', 'codicon codicon-watermark-open-folder watermark-icon']),
++		assert.deepStrictEqual(rows().map(row => [row.label, row.icon]), [
++			['Search Everywhere', 'codicon codicon-watermark-search-everywhere watermark-icon'],
++			['Open', 'codicon codicon-watermark-open-file-folder watermark-icon'],
++			['Recent Projects', 'codicon codicon-watermark-open-recent watermark-icon'],
++			['New Project', 'codicon codicon-watermark-new-project watermark-icon'],
+ 		]);
+ 	});
+ 
+ 	for (const [id, icon] of [
+-		['workbench.action.quickOpen', 'watermark-quick-open'],
+-		['workbench.action.findInFiles', 'watermark-find-in-files'],
++		['quill.toolbar.run', 'watermark-run'],
+ 		['workbench.action.terminal.toggleTerminal', 'watermark-terminal'],
+-		['workbench.action.debug.start', 'watermark-debug'],
++		['workbench.action.findInFiles', 'watermark-find-in-files'],
++		['workbench.action.openSettings', 'watermark-settings'],
+ 	]) {
+ 		test(`renders the icon for ${id}`, () => {
+-			keybindings.delete('workbench.action.openSettings');
++			keybindings.delete('workbench.action.showAllEditorsByMostRecentlyUsed');
+ 			keybindings.set(id, keybinding(KeyCode.KeyT));
+ 			render();
+ 
 diff --git a/src/vs/workbench/workbench.common.main.ts b/src/vs/workbench/workbench.common.main.ts
 index 5aad8ffe..7d09d224 100644
 --- a/src/vs/workbench/workbench.common.main.ts

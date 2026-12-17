@@ -31,7 +31,10 @@ Quill IDE follows the layout of JetBrains IDEs (the "New UI" with Islands):
   **Quill Icons** file icon theme. JetBrains Mono (editor) and Inter (interface) are bundled; both
   are under the SIL Open Font License (see `overlay/.../quill/browser/media/*.OFL.txt`). The icons
   are Quill's own drawings.
-- Press <kbd>Shift</kbd> twice for Search Everywhere.
+- **Editor**: green run icons in the gutter next to a program's entry point, the inspection widget in the top right corner (a check mark, or error and warning counts that jump to the next problem), underlined editor tabs, and `19:25 · 4 spaces · UTF-8 · LF` in the status bar.
+- **Run console**: programs run in their own tab and end with `Process finished with exit code N`, as in IDEA. Errors print in red; you can type input; Stop (or Ctrl+C in the console) ends the program and anything it started.
+- **Search Everywhere** (<kbd>Shift</kbd> twice) with All, Symbols, Actions and Text tabs; press <kbd>Tab</kbd> to switch.
+- IDEA shortcuts: Run is <kbd>⌃R</kbd> on macOS and <kbd>Ctrl+Shift+F10</kbd> elsewhere, Recent Files is <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>, Stop is <kbd>⌘F2</kbd> / <kbd>Ctrl+F2</kbd>.
 
 The defaults are set in `overlay/src/vs/workbench/contrib/quill/browser/quillDefaults.ts` and can all
 be changed in Settings. AI chat features are off by default; to turn them on, set

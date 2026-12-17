@@ -138,5 +138,12 @@ with tempfile.TemporaryDirectory() as d:
     check("workspace symbols search", ws_syms and ws_syms[0]["name"] == "Dog", ws_syms)
 
 c.request("shutdown", None); c.notify("exit", {})
+# The editor keeps the pipe open after "exit"; the server must still leave cleanly rather than
+# abort at interpreter shutdown (macOS reports that as "Python quit unexpectedly").
+try:
+    code = c.p.wait(timeout=10)
+except subprocess.TimeoutExpired:
+    c.p.kill(); code = "timeout"
+check("exits cleanly after shutdown and exit", code == 0, code)
 print("\n%d failure(s)" % len(failures))
 sys.exit(1 if failures else 0)

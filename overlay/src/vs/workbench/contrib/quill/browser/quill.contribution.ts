@@ -7,11 +7,16 @@ import './media/quill.css';
 import './media/quillIcons.css';
 import { mainWindow } from '../../../../base/browser/window.js';
 import { Codicon } from '../../../../base/common/codicons.js';
+import { KeyChord, KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
+import { KeybindingsRegistry, KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { FontMeasurements } from '../../../../editor/browser/config/fontMeasurements.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { IActionViewItemService } from '../../../../platform/actions/browser/actionViewItemService.js';
-import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
+import { ILayoutService } from '../../../../platform/layout/browser/layoutService.js';
+import { IQuickInputService } from '../../../../platform/quickinput/common/quickInput.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { ILabelService } from '../../../../platform/label/common/label.js';
@@ -25,6 +30,12 @@ import { IStatusbarEntry, IStatusbarEntryAccessor, IStatusbarService, StatusbarA
 import { TASK_RUNNING_STATE } from '../../tasks/common/tasks.js';
 import { IQuillRunService, QuillCanRunContext } from './quillRunService.js';
 import { QuillProjectWidget, QuillRunConfigurationWidget, QuillVcsWidget } from './quillToolbarWidgets.js';
+import { showSearchEverywhere } from './quillSearchEverywhere.js';
+import { Parts } from '../../../services/layout/browser/layoutService.js';
+import './quillEditorContributions.js';
+
+/** Set by the Quill extension while a program it started in the Run console is running. */
+const QUILL_RUNNING = 'quill.running';
 
 const PROJECT_WIDGET = 'quill.toolbar.project';
 const VCS_WIDGET = 'quill.toolbar.vcs';
@@ -47,14 +58,17 @@ for (const [id, menu, order, title] of [
 }
 
 // Run actions forward the selected file to the commands of the Quill extension.
-for (const { id, command, title, icon, order } of [
-	{ id: 'quill.toolbar.run', command: 'quill.run', title: localize2('quillRun', "Run"), icon: Codicon.play, order: 2 },
+// IntelliJ IDEA's shortcut for running: ⌃R on macOS, Ctrl+Shift+F10 elsewhere.
+const RUN_KEYBINDING = { primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.F10, mac: { primary: KeyMod.WinCtrl | KeyCode.KeyR }, when: QuillCanRunContext, weight: KeybindingWeight.WorkbenchContrib + 1 };
+
+for (const { id, command, title, icon, order, keybinding } of [
+	{ id: 'quill.toolbar.run', command: 'quill.run', title: localize2('quillRun', "Run"), icon: Codicon.play, order: 2, keybinding: RUN_KEYBINDING },
 	{ id: 'quill.toolbar.runChecked', command: 'quill.runChecked', title: localize2('quillRunChecked', "Run with Memory Check"), icon: Codicon.shield, order: 3 },
 	{ id: 'quill.toolbar.build', command: 'quill.build', title: localize2('quillBuild', "Build Native Executable"), icon: Codicon.tools, order: 5 },
 ]) {
 	registerAction2(class extends Action2 {
 		constructor() {
-			super({ id, title, icon, precondition: QuillCanRunContext, menu: { id: QuillMainToolbarRight, group: 'navigation', order } });
+			super({ id, title, icon, precondition: QuillCanRunContext, keybinding, menu: { id: QuillMainToolbarRight, group: 'navigation', order } });
 		}
 		async run(accessor: ServicesAccessor): Promise<void> {
 			const target = accessor.get(IQuillRunService).target;
@@ -71,12 +85,17 @@ registerAction2(class extends Action2 {
 			id: 'quill.toolbar.stop',
 			title: localize2('quillStop', "Stop"),
 			icon: Codicon.debugStop,
-			precondition: TASK_RUNNING_STATE,
+			precondition: ContextKeyExpr.or(ContextKeyExpr.has(QUILL_RUNNING), TASK_RUNNING_STATE),
 			menu: { id: QuillMainToolbarRight, group: 'navigation', order: 4 }
 		});
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
-		await accessor.get(ICommandService).executeCommand('workbench.action.tasks.terminate');
+		const commandService = accessor.get(ICommandService);
+		if (accessor.get(IContextKeyService).getContextKeyValue<boolean>(QUILL_RUNNING)) {
+			await commandService.executeCommand('quill.stop');
+		} else {
+			await commandService.executeCommand('workbench.action.tasks.terminate');
+		}
 	}
 });
 
@@ -86,12 +105,36 @@ registerAction2(class extends Action2 {
 			id: 'quill.searchEverywhere',
 			title: localize2('quillSearchEverywhere', "Search Everywhere"),
 			icon: Codicon.search,
-			f1: true, // the Quill extension binds this to a double Shift
+			f1: true,
+			keybinding: { primary: KeyChord(KeyMod.Shift | KeyCode.Shift, KeyMod.Shift | KeyCode.Shift), weight: KeybindingWeight.WorkbenchContrib }, // double Shift
 			menu: { id: QuillMainToolbarRight, group: 'navigation', order: 10 }
 		});
 	}
-	async run(accessor: ServicesAccessor): Promise<void> {
-		await accessor.get(ICommandService).executeCommand('workbench.action.quickOpen');
+	run(accessor: ServicesAccessor): void {
+		showSearchEverywhere(accessor.get(IQuickInputService), accessor.get(ILayoutService));
+	}
+});
+
+// Recent Files, as in IDEA.
+KeybindingsRegistry.registerKeybindingRule({
+	id: 'workbench.action.showAllEditorsByMostRecentlyUsed',
+	primary: KeyMod.CtrlCmd | KeyCode.KeyE,
+	weight: KeybindingWeight.WorkbenchContrib + 1,
+});
+
+// Side tool windows hide with a "–" button in their header, like in IntelliJ IDEA.
+// (The bottom panel's own hide button gets the same icon in panelActions.ts.)
+registerAction2(class extends Action2 {
+	constructor() {
+		super({
+			id: 'quill.hideSideToolWindow',
+			title: localize2('quillHideToolWindow', "Hide"),
+			icon: Codicon.remove,
+			menu: { id: MenuId.SidebarTitle, group: 'navigation', order: 1000 }
+		});
+	}
+	run(accessor: ServicesAccessor): void {
+		accessor.get(IWorkbenchLayoutService).setPartHidden(true, Parts.SIDEBAR_PART);
 	}
 });
 

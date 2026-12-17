@@ -102,15 +102,16 @@
         "command": "quill.newProject",
         "title": "New Quill Project",
         "category": "Quill"
+      },
+      {
+        "command": "quill.stop",
+        "title": "Stop",
+        "category": "Quill",
+        "icon": "$(debug-stop)",
+        "enablement": "quill.running"
       }
     ],
     "keybindings": [
-      {
-        "command": "quill.run",
-        "key": "ctrl+shift+r",
-        "mac": "ctrl+r",
-        "when": "resourceLangId == quill"
-      },
       {
         "command": "quill.build",
         "key": "ctrl+f9",
@@ -118,8 +119,10 @@
         "when": "resourceLangId == quill"
       },
       {
-        "command": "quill.searchEverywhere",
-        "key": "shift shift"
+        "command": "quill.stop",
+        "key": "ctrl+f2",
+        "mac": "cmd+f2",
+        "when": "quill.running"
       }
     ],
     "configuration": {

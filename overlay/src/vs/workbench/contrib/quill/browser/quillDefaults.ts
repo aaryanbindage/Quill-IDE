@@ -22,7 +22,7 @@ Registry.as<IConfigurationRegistry>(Extensions.Configuration).registerDefaultCon
 		'workbench.preferredLightColorTheme': 'Quill Light',
 		'workbench.iconTheme': 'quill-icons',
 		'workbench.experimental.modernUI': true,
-		'workbench.experimental.modernUIEditorTabStyle': 'pill',
+		'workbench.experimental.modernUIEditorTabStyle': 'connected', // restyled in quill.css: IDEA's underlined tabs
 		'workbench.tree.indent': 16,
 		'workbench.tree.renderIndentGuides': 'none',
 		'workbench.layoutControl.enabled': false,
@@ -45,7 +45,13 @@ Registry.as<IConfigurationRegistry>(Extensions.Configuration).registerDefaultCon
 		// Editor
 		'editor.fontFamily': '\'JetBrains Mono\', Menlo, Consolas, monospace',
 		'editor.fontSize': 13,
-		'editor.lineHeight': 1.65,
+		'editor.lineHeight': 1.4,
+		'editor.glyphMargin': true, // run icons
+		'editor.overviewRulerBorder': false,
+		'editor.hideCursorInOverviewRuler': true,
+		'editor.scrollbar.verticalScrollbarSize': 10,
+		'editor.scrollbar.horizontalScrollbarSize': 10,
+		'git.blame.statusBarItem.enabled': false,
 		'editor.fontLigatures': true,
 		'editor.minimap.enabled': false,
 		'editor.renderLineHighlight': 'all',

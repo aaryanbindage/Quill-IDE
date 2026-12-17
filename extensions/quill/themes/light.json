@@ -27,10 +27,10 @@
     "modernActivityBarItem.activeForeground": "#FFFFFF",
     "modernActivityBarItem.hoverBackground": "#DFE1E5",
     "modernActivityBarItem.hoverForeground": "#000000",
-    "modernEditorTab.activeBackground": "#D4E2FF",
+    "modernEditorTab.activeBackground": "#FFFFFF",
     "modernEditorTab.activeForeground": "#000000",
     "modernEditorTab.hoverBackground": "#F2F3F7",
-    "modernEditorTab.activeHoverBackground": "#D4E2FF",
+    "modernEditorTab.activeHoverBackground": "#F2F3F7",
     "modernEditorTab.inactiveBackground": "#00000000",
     "editor.background": "#FFFFFF",
     "editor.foreground": "#080808",
@@ -103,7 +103,7 @@
     "editorGroupHeader.tabsBorder": "#00000000",
     "editorGroupHeader.noTabsBackground": "#FFFFFF",
     "editorGroup.border": "#EBECF0",
-    "tab.activeBackground": "#D4E2FF",
+    "tab.activeBackground": "#FFFFFF",
     "tab.activeForeground": "#000000",
     "tab.inactiveBackground": "#FFFFFF",
     "tab.inactiveForeground": "#27282E",
@@ -201,7 +201,12 @@
     "terminal.ansiBrightBlue": "#3574F0",
     "terminal.ansiBrightMagenta": "#955AE0",
     "terminal.ansiBrightCyan": "#007E8A",
-    "terminal.ansiBrightWhite": "#4B4D57"
+    "terminal.ansiBrightWhite": "#4B4D57",
+    "tab.unfocusedActiveBackground": "#FFFFFF",
+    "tab.activeBorder": "#3574F0",
+    "tab.unfocusedActiveBorder": "#A8ADBD",
+    "tab.activeBorderTop": "#00000000",
+    "tab.unfocusedActiveBorderTop": "#00000000"
   },
   "tokenColors": [
     {

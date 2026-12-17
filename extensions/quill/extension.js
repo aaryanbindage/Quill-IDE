@@ -29,15 +29,7 @@ function compiler(context) {
 	return path.join(context.extensionPath, 'compiler', 'quill.py');
 }
 
-// Run a command in the integrated terminal. ShellExecution quotes every argument for the
-// shell in use (bash, zsh, PowerShell or cmd), so paths with spaces work on every platform.
-async function runInTerminal(name, command, args, cwd) {
-	const strong = a => ({ value: a, quoting: vscode.ShellQuoting.Strong });
-	const exec = new vscode.ShellExecution(strong(command), args.map(strong), cwd ? { cwd } : undefined);
-	const task = new vscode.Task({ type: 'quill' }, vscode.TaskScope.Workspace, name, 'quill', exec);
-	task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, panel: vscode.TaskPanelKind.Shared, clear: true, focus: false };
-	await vscode.tasks.executeTask(task);
-}
+const runConsole = require('./runConsole');
 
 // The file to act on: the one the main toolbar passes, otherwise the active editor's.
 async function resolveQuillFile(uri) {
@@ -57,27 +49,29 @@ async function resolveQuillFile(uri) {
 }
 
 function activate(context) {
-	const quill = (name, sub, extra = []) => async uri => {
+	// Each command gets its own tab in the Run console, named like IDEA's run tabs.
+	const quill = (label, icon, sub, extra = []) => async uri => {
 		const file = await resolveQuillFile(uri);
 		if (!file) { return; }
 		const py = detectPython();
-		await runInTerminal(name, py.cmd, [...py.args, compiler(context), sub, file, ...extra], path.dirname(file));
+		const name = label.replace('{0}', path.basename(file, '.ql'));
+		runConsole.run(name, icon, py.cmd, [...py.args, compiler(context), sub, file, ...extra], path.dirname(file));
 	};
 
 	const py0 = detectPython();
 	startLanguageServer(context, py0);
 
 	context.subscriptions.push(
-		vscode.commands.registerCommand('quill.run', quill('Quill: run', 'run')),
-		vscode.commands.registerCommand('quill.runChecked', quill('Quill: run (memory check)', 'run', ['--check'])),
-		vscode.commands.registerCommand('quill.emit', quill('Quill: LLVM IR', 'emit')),
-		vscode.commands.registerCommand('quill.hood', quill('Quill: hood', 'hood')),
+		vscode.commands.registerCommand('quill.run', quill('{0}', 'play', 'run')),
+		vscode.commands.registerCommand('quill.runChecked', quill('{0} (memory check)', 'shield', 'run', ['--check'])),
+		vscode.commands.registerCommand('quill.emit', quill('LLVM IR: {0}', 'file-code', 'emit')),
+		vscode.commands.registerCommand('quill.hood', quill('hood: {0}', 'eye', 'hood')),
 		vscode.commands.registerCommand('quill.build', async uri => {
 			const file = await resolveQuillFile(uri);
 			if (!file) { return; }
 			const out = file.replace(/\.ql$/, process.platform === 'win32' ? '.exe' : '');
 			const py = detectPython();
-			await runInTerminal('Quill: build', py.cmd, [...py.args, compiler(context), 'build', file, '-o', out], path.dirname(file));
+			runConsole.run(`Build: ${path.basename(file, '.ql')}`, 'tools', py.cmd, [...py.args, compiler(context), 'build', file, '-o', out], path.dirname(file));
 		}),
 		vscode.commands.registerCommand('quill.newProject', async () => {
 			const name = await vscode.window.showInputBox({ prompt: 'Project name' });
@@ -85,8 +79,10 @@ function activate(context) {
 			const dir = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, openLabel: 'Create here' });
 			if (!dir || !dir[0]) { return; }
 			const py = detectPython();
-			await runInTerminal('Quill: new project', py.cmd, [...py.args, compiler(context), 'new', name], dir[0].fsPath);
-		})
+			runConsole.run(`New project: ${name}`, 'new-folder', py.cmd, [...py.args, compiler(context), 'new', name], dir[0].fsPath);
+		}),
+		vscode.commands.registerCommand('quill.stop', () => runConsole.stop()),
+		{ dispose: () => runConsole.dispose() }
 	);
 }
 

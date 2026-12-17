@@ -207,9 +207,7 @@
 
 /* ---- Editor tabs ---- */
 
-.quill-ui.modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title.tabs { --editor-group-tab-height: 28px !important; }
-.quill-ui.modern-ui-tabs .part.editor .tabs-container > .tab { border-radius: 8px; font-size: 13px !important; }
-.quill-ui.modern-ui-tabs .part.editor .tabs-container > .tab .tab-fill { border-radius: 8px; }
+.quill-ui .part.editor .tabs-container > .tab { font-size: 13px !important; }
 
 /* ---- Status bar ---- */
 
@@ -231,3 +229,128 @@
 /* ---- Empty editor ---- */
 
 .quill-ui.monaco-workbench .part.editor .editor-group-watermark .letterpress { display: none; }
+
+/* ======================================================================================
+ * IntelliJ IDEA details
+ * ====================================================================================== */
+
+/* ---- Tool window headers: the title, then only ⋮ and – ---- */
+
+/* Creating files is done from the context menu or ⌘N, as in IDEA. */
+.quill-ui .part.sidebar > .title .action-item:has(> .codicon-new-file, > .codicon-new-folder, > .codicon-refresh, > .codicon-explorer-view-icon),
+.quill-ui .part.sidebar .pane-header .actions .action-item:has(> .codicon-new-file, > .codicon-new-folder, > .codicon-refresh) { display: none; }
+
+/* VS Code's horizontal "…" becomes IDEA's vertical "⋮". */
+.quill-ui .part:is(.sidebar, .panel, .auxiliarybar) > .title .codicon-toolbar-more,
+.quill-ui .part:is(.sidebar, .panel, .auxiliarybar) > .title .codicon-views-more,
+.quill-ui .part.editor .editor-actions .codicon-toolbar-more,
+.quill-ui .part.editor .editor-actions .codicon-editor-actions-more { transform: rotate(90deg); }
+
+/* Maximize and the terminal's split and delete buttons live in the ⋮ menu in IDEA. */
+.quill-ui .part.panel > .title .action-item:has(> .codicon-panel-maximize, > .codicon-panel-restore, > .codicon-screen-full, > .codicon-screen-normal),
+.quill-ui .part.panel > .title .action-item:has(> .codicon-split-horizontal, > .codicon-trash, > .codicon-terminal-kill) { display: none; }
+
+.quill-ui .part:is(.sidebar, .panel) > .title { height: 38px !important; }
+.quill-ui .part:is(.sidebar, .panel) > .title .actions-container { gap: 2px; }
+.quill-ui .part:is(.sidebar, .panel) > .title .action-item .action-label.codicon { border-radius: 5px; }
+
+/* ...and no divider before the hide button. */
+.quill-ui .part.panel > .title .action-item:has(> .action-label.separator) { display: none; }
+
+/* ---- Editor tabs: IDEA's flat tabs with a line under the selected one ---- */
+
+/* The selected tab is marked by a line under it (tab.activeBorder in the Quill themes). */
+.quill-ui .part.editor .tabs-container > .tab { border-radius: 0 !important; }
+.quill-ui .part.editor .tabs-container > .tab.active { color: var(--vscode-tab-activeForeground); }
+
+/* Splitting is in the tab's context menu. */
+.quill-ui .part.editor .editor-actions .action-item:has(> .codicon-split-horizontal, > .codicon-split-vertical) { display: none; }
+
+/* ---- Inspection widget (top right of the editor) ---- */
+
+.quill-inspection-widget {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 6px 18px 0 0;
+	padding: 2px 6px;
+	border-radius: 5px;
+	color: var(--vscode-descriptionForeground);
+	font-family: 'Quill Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	font-size: 12px;
+	line-height: 18px;
+	cursor: default;
+	user-select: none;
+}
+
+.quill-inspection-widget.has-problems { cursor: pointer; background-color: var(--vscode-editor-background); }
+.quill-inspection-widget.has-problems:hover { background-color: var(--vscode-toolbar-hoverBackground); }
+.quill-inspection-widget .codicon { font-size: 14px; }
+.quill-inspection-count { display: flex; align-items: center; gap: 3px; }
+.quill-inspection-count.error .codicon { color: var(--vscode-editorError-foreground); }
+.quill-inspection-count.warning .codicon { color: var(--vscode-editorWarning-foreground); }
+.quill-inspection-count.info .codicon { color: var(--vscode-editorInfo-foreground); }
+.quill-inspection-nav { display: flex; opacity: .7; }
+.quill-inspection-ok .codicon { color: #5FB865; }
+
+/* ---- Run icons in the gutter ---- */
+
+.monaco-editor .quill-run-glyph {
+	cursor: pointer;
+	background: url('./icons/run.svg') center / 14px 14px no-repeat;
+}
+
+.monaco-editor .quill-run-glyph:hover { background-color: var(--vscode-toolbar-hoverBackground); border-radius: 4px; }
+
+/* ---- Search Everywhere ---- */
+
+.quick-input-widget.quill-search-everywhere { padding-top: 0 !important; }
+
+.quill-search-tabs {
+	display: flex;
+	gap: 2px;
+	padding: 6px 8px 4px;
+	border-bottom: 1px solid var(--vscode-pickerGroup-border);
+	margin-bottom: 6px;
+}
+
+.quill-search-tab {
+	padding: 3px 10px;
+	border: 0;
+	border-radius: 5px;
+	color: var(--vscode-foreground);
+	background: transparent;
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.quill-search-tab:hover { background-color: var(--vscode-toolbar-hoverBackground); }
+.quill-search-tab.active { color: var(--vscode-list-activeSelectionForeground); background-color: var(--vscode-list-activeSelectionBackground); }
+
+/* ---- Empty editor: hints with plain shortcut text, as in IDEA ---- */
+
+.quill-ui .editor-group-watermark .watermark-entry .watermark-icon { display: none; }
+.quill-ui .editor-group-watermark .watermark-entry { gap: 16px; background: none !important; }
+.quill-ui .editor-group-watermark .watermark-entry .watermark-label { color: var(--vscode-editorWatermark-foreground, var(--vscode-descriptionForeground)); }
+.quill-ui .editor-group-watermark .watermark-entry:hover .watermark-label { color: var(--vscode-foreground); }
+.quill-ui .editor-group-watermark .watermark-keybinding .monaco-keybinding-key {
+	margin: 0 !important;
+	padding: 0 1px !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	background: none !important;
+	color: var(--vscode-textLink-foreground) !important;
+	font-size: 13px !important;
+}
+.quill-ui .editor-group-watermark .watermark-keybinding .monaco-keybinding-key-separator { display: none; }
+
+/* ---- Status bar: IDEA shows no language, and the problems count is the inspection widget ---- */
+
+.quill-ui .part.statusbar :is([id='status.editor.mode'], [id='status.problems']) { display: none !important; }
+
+/* ---- Scrollbars: thin and rounded ---- */
+
+.quill-ui .monaco-scrollable-element > .scrollbar > .slider { border-radius: 5px; }
+.quill-ui .monaco-scrollable-element > .scrollbar.vertical > .slider { left: 2px !important; width: 6px !important; }
+.quill-ui .monaco-scrollable-element > .scrollbar.horizontal > .slider { top: 2px !important; height: 6px !important; }
