@@ -738,6 +738,27 @@ INTRINSICS = {
     "__str_set": (["str", "int", "int"], "void", "quill_str_set"),
     "__str_byte": (["str", "int"], "int", "quill_str_byte"),
     "__entropy": ([], "int", "quill_entropy"),
+    "__mem_alloc": (["int"], "int", "quill_mem_alloc"),
+    "__mem_zalloc": (["int"], "int", "quill_mem_zalloc"),
+    "__mem_realloc": (["int", "int"], "int", "quill_mem_realloc"),
+    "__mem_free": (["int"], "void", "quill_mem_free"),
+    "__mem_live": ([], "int", "quill_mem_live_count"),
+    "__mem_load8": (["int"], "int", "quill_mem_load8"),
+    "__mem_load16": (["int"], "int", "quill_mem_load16"),
+    "__mem_load32": (["int"], "int", "quill_mem_load32"),
+    "__mem_load64": (["int"], "int", "quill_mem_load64"),
+    "__mem_store8": (["int", "int"], "void", "quill_mem_store8"),
+    "__mem_store16": (["int", "int"], "void", "quill_mem_store16"),
+    "__mem_store32": (["int", "int"], "void", "quill_mem_store32"),
+    "__mem_store64": (["int", "int"], "void", "quill_mem_store64"),
+    "__mem_loadf64": (["int"], "float", "quill_mem_loadf64"),
+    "__mem_storef64": (["int", "float"], "void", "quill_mem_storef64"),
+    "__mem_loadf32": (["int"], "float", "quill_mem_loadf32"),
+    "__mem_storef32": (["int", "float"], "void", "quill_mem_storef32"),
+    "__mem_copy": (["int", "int", "int"], "void", "quill_mem_copy"),
+    "__mem_fill": (["int", "int", "int"], "void", "quill_mem_fill"),
+    "__mem_compare": (["int", "int", "int"], "int", "quill_mem_compare"),
+    "__mem_strdup": (["str"], "int", "quill_mem_strdup"),
     "__native_alloc": (["int"], "int", "quill_native_alloc"),
     "__native_free": (["int"], "void", "quill_native_free"),
     "__native_peek": (["int", "int"], "int", "quill_native_peek"),
@@ -1208,6 +1229,10 @@ declare i32 @snprintf(ptr, i64, ptr, ...)
 declare i32 @fflush(ptr)
 declare i32 @getchar()
 declare ptr @calloc(i64, i64)
+declare ptr @malloc(i64)
+declare ptr @realloc(ptr, i64)
+declare i32 @memcmp(ptr, ptr, i64)
+declare void @llvm.memmove.p0.p0.i64(ptr, ptr, i64, i1)
 declare void @free(ptr)
 declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
 declare void @llvm.memset.p0.i64(ptr, i8, i64, i1)
@@ -1251,6 +1276,7 @@ declare double @fmod(double, double)
 ; strong count holds a large sentinel so retain/release inside deinit cannot
 ; re-trigger the drop; weak upgrade treats it as dead.
 @quill_live = global i64 0
+@quill_mem_live = global i64 0
 
 define ptr @quill_alloc(i64 %size) {
   %t = add i64 %size, 16
@@ -1555,6 +1581,160 @@ define void @quill_native_poke(i64 %p, i64 %i, i64 %b) {
   %v = trunc i64 %b to i8
   store i8 %v, ptr %c
   ret void
+}
+
+; ---- bring unsafe: raw memory (addresses are plain int, like pointers in C) ----
+define i64 @quill_mem_alloc(i64 %n) {
+  %m = call ptr @malloc(i64 %n)
+  %ok = icmp ne ptr %m, null
+  br i1 %ok, label %count, label %done
+count:
+  %o = atomicrmw add ptr @quill_mem_live, i64 1 seq_cst
+  br label %done
+done:
+  %a = ptrtoint ptr %m to i64
+  ret i64 %a
+}
+
+define i64 @quill_mem_zalloc(i64 %n) {
+  %m = call ptr @calloc(i64 %n, i64 1)
+  %ok = icmp ne ptr %m, null
+  br i1 %ok, label %count, label %done
+count:
+  %o = atomicrmw add ptr @quill_mem_live, i64 1 seq_cst
+  br label %done
+done:
+  %a = ptrtoint ptr %m to i64
+  ret i64 %a
+}
+
+define i64 @quill_mem_realloc(i64 %p, i64 %n) {
+  %c = inttoptr i64 %p to ptr
+  %m = call ptr @realloc(ptr %c, i64 %n)
+  %was = icmp eq i64 %p, 0
+  %ok = icmp ne ptr %m, null
+  %new = and i1 %was, %ok
+  br i1 %new, label %count, label %done
+count:
+  %o = atomicrmw add ptr @quill_mem_live, i64 1 seq_cst
+  br label %done
+done:
+  %a = ptrtoint ptr %m to i64
+  ret i64 %a
+}
+
+define void @quill_mem_free(i64 %p) {
+  %z = icmp eq i64 %p, 0
+  br i1 %z, label %done, label %go
+go:
+  %o = atomicrmw sub ptr @quill_mem_live, i64 1 seq_cst
+  %c = inttoptr i64 %p to ptr
+  call void @free(ptr %c)
+  br label %done
+done:
+  ret void
+}
+
+define i64 @quill_mem_live_count() {
+  %v = load atomic i64, ptr @quill_mem_live seq_cst, align 8
+  ret i64 %v
+}
+
+define i64 @quill_mem_load8(i64 %p) {
+  %c = inttoptr i64 %p to ptr
+  %v = load i8, ptr %c, align 1
+  %z = zext i8 %v to i64
+  ret i64 %z
+}
+define i64 @quill_mem_load16(i64 %p) {
+  %c = inttoptr i64 %p to ptr
+  %v = load i16, ptr %c, align 1
+  %z = zext i16 %v to i64
+  ret i64 %z
+}
+define i64 @quill_mem_load32(i64 %p) {
+  %c = inttoptr i64 %p to ptr
+  %v = load i32, ptr %c, align 1
+  %z = zext i32 %v to i64
+  ret i64 %z
+}
+define i64 @quill_mem_load64(i64 %p) {
+  %c = inttoptr i64 %p to ptr
+  %v = load i64, ptr %c, align 1
+  ret i64 %v
+}
+define void @quill_mem_store8(i64 %p, i64 %v) {
+  %c = inttoptr i64 %p to ptr
+  %t = trunc i64 %v to i8
+  store i8 %t, ptr %c, align 1
+  ret void
+}
+define void @quill_mem_store16(i64 %p, i64 %v) {
+  %c = inttoptr i64 %p to ptr
+  %t = trunc i64 %v to i16
+  store i16 %t, ptr %c, align 1
+  ret void
+}
+define void @quill_mem_store32(i64 %p, i64 %v) {
+  %c = inttoptr i64 %p to ptr
+  %t = trunc i64 %v to i32
+  store i32 %t, ptr %c, align 1
+  ret void
+}
+define void @quill_mem_store64(i64 %p, i64 %v) {
+  %c = inttoptr i64 %p to ptr
+  store i64 %v, ptr %c, align 1
+  ret void
+}
+define double @quill_mem_loadf64(i64 %p) {
+  %c = inttoptr i64 %p to ptr
+  %v = load double, ptr %c, align 1
+  ret double %v
+}
+define void @quill_mem_storef64(i64 %p, double %v) {
+  %c = inttoptr i64 %p to ptr
+  store double %v, ptr %c, align 1
+  ret void
+}
+define double @quill_mem_loadf32(i64 %p) {
+  %c = inttoptr i64 %p to ptr
+  %v = load float, ptr %c, align 1
+  %d = fpext float %v to double
+  ret double %d
+}
+define void @quill_mem_storef32(i64 %p, double %v) {
+  %c = inttoptr i64 %p to ptr
+  %f = fptrunc double %v to float
+  store float %f, ptr %c, align 1
+  ret void
+}
+define void @quill_mem_copy(i64 %d, i64 %s, i64 %n) {
+  %dp = inttoptr i64 %d to ptr
+  %sp = inttoptr i64 %s to ptr
+  call void @llvm.memmove.p0.p0.i64(ptr %dp, ptr %sp, i64 %n, i1 false)
+  ret void
+}
+define void @quill_mem_fill(i64 %p, i64 %b, i64 %n) {
+  %c = inttoptr i64 %p to ptr
+  %t = trunc i64 %b to i8
+  call void @llvm.memset.p0.i64(ptr %c, i8 %t, i64 %n, i1 false)
+  ret void
+}
+define i64 @quill_mem_compare(i64 %a, i64 %b, i64 %n) {
+  %ap = inttoptr i64 %a to ptr
+  %bp = inttoptr i64 %b to ptr
+  %r = call i32 @memcmp(ptr %ap, ptr %bp, i64 %n)
+  %w = sext i32 %r to i64
+  ret i64 %w
+}
+; a malloc'd, NUL terminated copy of a string
+define i64 @quill_mem_strdup(ptr %s) {
+  %n = call i64 @strlen(ptr %s)
+  %t = add i64 %n, 1
+  %a = call i64 @quill_mem_alloc(i64 %t)
+  %m = inttoptr i64 %a to ptr
+  call void @llvm.memcpy.p0.p0.i64(ptr %m, ptr %s, i64 %t, i1 false)
+  ret i64 %a
 }
 
 ; 64 bits from the operating system's secure random source
@@ -2964,7 +3144,7 @@ class FuncGen:
     def e_Name(self, e):
         var = self.lookup(e.id)
         if not var:
-            self.err(f"undefined variable {e.id}", e)
+            self.err(f"undefined variable {e.id}" + UNSAFE_HINT.get(e.id, ""), e)
         ptr, ty = var
         val = self.op(f"load {self.mod.llty(ty)}, ptr {ptr}")
         if self.mod.is_weak(ty):
@@ -3142,7 +3322,7 @@ class FuncGen:
     def lvalue(self, t):
         if isinstance(t, Name):
             var = self.lookup(t.id)
-            if not var: self.err(f"undefined variable {t.id}", t)
+            if not var: self.err(f"undefined variable {t.id}" + UNSAFE_HINT.get(t.id, ""), t)
             return var[0], var[1], None, None
         return self.field_ptr(t, write=True)
 
@@ -3641,6 +3821,28 @@ class NativeSpec:
         return [*self.libdirs, *self.libs]
 
 
+UNSAFE_HEADERS = ("unsafe", "std.unsafe")
+UNSAFE_HINT = {"Mem": " (raw memory needs `bring unsafe` at the top of the file)"}
+UNSAFE_MODULE = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "std", "unsafe.ql"))
+
+
+def check_unsafe(tokens, unsafe_ok):
+    """Raw memory (class Mem) is only for files that opt in with `bring unsafe`, and the
+    __mem_ intrinsics behind it only for std/unsafe.ql itself."""
+    in_program = UNSAFE_MODULE in tokens
+    for real, (path, toks) in tokens.items():
+        if real == UNSAFE_MODULE:
+            continue
+        for t in toks:
+            if t.kind != "NAME":
+                continue
+            if t.val.startswith("__mem_"):
+                raise CompileError(f"{t.val} is internal: use Mem after `bring unsafe`", t.line, path)
+            if in_program and t.val == "Mem" and real not in unsafe_ok:
+                raise CompileError("Mem is raw, unchecked memory: add `bring unsafe` at the top of this file "
+                                   "to use it here", t.line, path)
+
+
 def load_program(entry, natives=None, trace=None):
     """Parse `entry` and every module it brings in; returns all class declarations.
     Modules brought with `as NAME` (and the other modules of the same package they
@@ -3648,6 +3850,7 @@ def load_program(entry, natives=None, trace=None):
     ctx = quillpkg.context_for(entry)
     root_pkg = ctx.package_of(entry)
     files, seen = [], {}                      # files: [(path, decls, namespace)]
+    tokens, unsafe_ok = {}, set()             # each file's tokens; files that bring unsafe
 
     def visit(path, pkg, ns, at=(None, 0)):
         real = os.path.realpath(path)
@@ -3684,7 +3887,12 @@ def load_program(entry, natives=None, trace=None):
             trace.append(dict(path=path, package=pkg.name, alias=ns, classes=[d.name for d in found],
                               lines=len(src.splitlines()), tokens=len(toks), native=bool(parser.natives)))
         files.append((path, found, ns))
+        tokens[real] = (path, toks)
+        if any(name in UNSAFE_HEADERS for name, _, _ in parser.imports):
+            unsafe_ok.add(real)
         for name, line, alias in parser.imports:
+            if name == "unsafe":
+                name = "std.unsafe"         # `bring unsafe` is the header for raw memory
             try:
                 target, tpkg = ctx.resolve(pkg, name)
             except quillpkg.PackageError as e:
@@ -3695,6 +3903,7 @@ def load_program(entry, natives=None, trace=None):
             visit(target, tpkg, alias or inherit, (path, line))
 
     visit(entry, root_pkg, "")
+    check_unsafe(tokens, unsafe_ok)
     spaces = {}
     for _, found, ns in files:
         if ns:
@@ -3991,9 +4200,10 @@ def main():
     sp.add_argument("--check", **chk)
     compiler_cmd("emit", "print the LLVM IR")
 
-    import quillwrap, quillhood
+    import quillwrap, quillhood, quillweb
     quillwrap.add_parser(sub)
     quillhood.add_parser(sub)
+    quillweb.add_parser(sub)
     sp = sub.add_parser("new", help="create a project in a new folder")
     sp.add_argument("name")
     sp.add_argument("--lib", action="store_true", help="a library: no start module")
@@ -4023,6 +4233,8 @@ def main():
         sys.exit(quillwrap.run(a))
     if a.cmd == "hood":
         sys.exit(quillhood.run(a))
+    if a.cmd == "web":
+        sys.exit(quillweb.run(a))
     if a.cmd in ("new", "init", "install", "update", "add", "drop", "tree"):
         sys.exit(quillpkg.cli(a.cmd, a))
 

@@ -4,6 +4,7 @@
   "patterns": [
     { "include": "#comment" },
     { "include": "#directive" },
+    { "include": "#unsafe" },
     { "include": "#bring" },
     { "include": "#classdecl" },
     { "include": "#funcdecl" },
@@ -16,6 +17,10 @@
     "directive": {
       "match": "^\\s*(native)\\s+(link|libdir|include|source|flag)\\b",
       "captures": { "1": { "name": "keyword.control.directive.quill" }, "2": { "name": "keyword.other.directive.quill" } }
+    },
+    "unsafe": {
+      "match": "^\\s*(bring)\\s+(unsafe)\\b",
+      "captures": { "1": { "name": "keyword.control.import.quill" }, "2": { "name": "storage.modifier.unsafe.quill" } }
     },
     "bring": {
       "match": "^\\s*(bring)\\s+([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)(?:\\s+(as)\\s+([A-Za-z_]\\w*))?",

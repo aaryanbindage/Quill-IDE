@@ -40,6 +40,14 @@ The defaults are set in `overlay/src/vs/workbench/contrib/quill/browser/quillDef
 be changed in Settings. AI chat features are off by default; to turn them on, set
 `"chat.disableAIFeatures": false`.
 
+## Websites and raw memory
+
+The IDE includes the Quill compiler's `quill web` tool and `bring unsafe` header:
+
+- **Quill: New Quill Website** creates a site project and opens it. **Quill: Preview Website** builds it, serves it and shows it in an editor tab, rebuilding and reloading on every save. Compile errors appear in the page.
+- **Quill: Build Website** writes plain HTML to `dist/`. **Quill: Bundle Website as Desktop App** makes a macOS app, a Windows launcher or a Linux launcher.
+- `bring` completes standard library modules, `unsafe` and the files next to the current one. `bring unsafe` is highlighted, `Mem.` completes after it, and using `Mem` without it is underlined as an error.
+
 ## Updating VS Code
 
 `scripts/prepare.sh` pins the VS Code commit in `VSCODE_COMMIT`. To move to a newer one: change it,
@@ -72,10 +80,6 @@ Requires Node 24 (see VS Code's `.nvmrc`), pnpm 12, Python 3 and clang.
     scripts/setup.sh          # macOS / Linux / Git Bash
     scripts/setup.ps1         # Windows PowerShell (needs Git for Windows, VS C++ build tools)
     vscode/scripts/code.sh path/to/project      # Windows: vscode\scripts\code.bat
-
-## Status
-
-Runs from source in development mode; not packaged as an installer.
 
 ## Language server
 

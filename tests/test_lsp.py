@@ -137,6 +137,30 @@ with tempfile.TemporaryDirectory() as d:
     ws_syms = c.request("workspace/symbol", {"query": "dog"})
     check("workspace symbols search", ws_syms and ws_syms[0]["name"] == "Dog", ws_syms)
 
+    def labels(u, line, col):
+        r = c.request("textDocument/completion", {"textDocument": {"uri": u}, "position": {"line": line, "character": col}})
+        return [i["label"] for i in (r["items"] if isinstance(r, dict) else r or [])]
+
+    bpath = os.path.join(d, "b.ql"); buri = "file://" + bpath
+    btext = "bring \nclass Main:\n    static def main():\n        pass\n"
+    open(bpath, "w").write(btext)
+    c.notify("textDocument/didOpen", {"textDocument": {"uri": buri, "languageId": "quill", "version": 1, "text": btext}})
+    got = labels(buri, 0, 6)
+    check("bring completes unsafe and std modules", "unsafe" in got and "std.web" in got and "std.math" in got and "a" in got, got)
+
+    # a half-typed line: the file does not parse, but brought classes still complete
+    btext = "bring unsafe\nbring std.web\nclass Main:\n    static def main():\n        p = Mem.\n        h = Html.\n"
+    c.notify("textDocument/didChange", {"textDocument": {"uri": buri, "version": 2}, "contentChanges": [{"text": btext}]})
+    got = labels(buri, 4, 16)
+    check("Mem. completes after bring unsafe", "alloc" in got and "free" in got and "write64" in got, got)
+    got = labels(buri, 5, 17)
+    check("Html. completes after bring std.web", "div" in got and "document" in got, got)
+
+    btext = "class Main:\n    static def main():\n        p = Mem.alloc(8)\n"
+    c.notify("textDocument/didChange", {"textDocument": {"uri": buri, "version": 3}, "contentChanges": [{"text": btext}]})
+    dg = c.wait_diags(buri)
+    check("Mem without the header is an error", dg and "bring unsafe" in dg[0]["message"], dg)
+
 c.request("shutdown", None); c.notify("exit", {})
 # The editor keeps the pipe open after "exit"; the server must still leave cleanly rather than
 # abort at interpreter shutdown (macOS reports that as "Python quit unexpectedly").

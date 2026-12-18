@@ -150,11 +150,33 @@ class Workspace:
             for d in decls:
                 found[d.name] = d
         except Exception:
+            # the document does not parse while it is being typed: keep its last good
+            # classes and still load the modules its `bring` lines name
             for d in self.parse_own(uri):
                 found[d.name] = d
+            for d in self.brought_classes(uri):
+                found.setdefault(d.name, d)
         finally:
             quill.open = builtins.open
         return found
+
+    def brought_classes(self, uri):
+        path = uri_to_path(uri)
+        text = self.docs.get(uri, "")
+        out = []
+        for m in re.finditer(r"^\s*bring\s+([A-Za-z_][\w.]*)\s*$", text, re.M):
+            name = "std.unsafe" if m.group(1) == "unsafe" else m.group(1)
+            parts = name.split(".")
+            if parts[0] == "std":
+                target = os.path.join(os.path.abspath(COMPILER_DIR), "std", *parts[1:]) + ".ql"
+            else:
+                target = os.path.join(os.path.dirname(path), *parts) + ".ql"
+            try:
+                decls, _ = quill.load_program(target)
+                out.extend(decls)
+            except Exception:
+                pass
+        return out
 
     def diagnose(self, uri):
         path = uri_to_path(uri)
@@ -360,6 +382,52 @@ def document_symbols(uri):
     return out
 
 
+BRING_DOCS = {
+    "unsafe": "Raw memory, like C: Mem.alloc, Mem.free, Mem.read64, Mem.write64 and more. "
+              "Only files that start with `bring unsafe` can use Mem.",
+}
+
+
+def std_summary(path):
+    """The first comment lines of a std module, as its description."""
+    lines = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if not line.startswith("#"):
+                    break
+                text = line[1:].strip()
+                if text.startswith("bring "):
+                    continue
+                if not text and lines:
+                    break
+                if text:
+                    lines.append(text)
+    except OSError:
+        pass
+    return " ".join(lines)
+
+
+def bring_items(uri):
+    items = [{"label": "unsafe", "kind": 9, "detail": "header: raw memory (Mem)", "documentation": BRING_DOCS["unsafe"]}]
+    std_dir = os.path.join(os.path.abspath(COMPILER_DIR), "std")
+    try:
+        names = sorted(f[:-3] for f in os.listdir(std_dir) if f.endswith(".ql") and f not in ("primitives.ql", "unsafe.ql"))
+    except OSError:
+        names = []
+    for n in names:
+        items.append({"label": "std." + n, "kind": 9, "detail": "standard library",
+                      "documentation": std_summary(os.path.join(std_dir, n + ".ql"))})
+    here = os.path.dirname(uri_to_path(uri))
+    try:
+        for f in sorted(os.listdir(here)):
+            if f.endswith(".ql") and not same_file(os.path.join(here, f), uri_to_path(uri)):
+                items.append({"label": f[:-3], "kind": 9, "detail": "module in this folder"})
+    except OSError:
+        pass
+    return items
+
+
 def completion(uri, pos):
     text = ws.docs.get(uri, "")
     line0, col = pos["line"], pos["character"]
@@ -367,6 +435,10 @@ def completion(uri, pos):
     before = line[:col]
     classes = ws.all_classes(uri)
     items = []
+
+    # module names after `bring`: the standard library, the unsafe header and the project's files
+    if re.match(r"^\s*bring\s+[\w.]*$", before):
+        return bring_items(uri)
 
     # member access: `recv.` or `recv.par`
     m = re.search(r"([A-Za-z_]\w*)\s*\.\s*([A-Za-z_]\w*)?$", before)

@@ -104,6 +104,30 @@
         "category": "Quill"
       },
       {
+        "command": "quill.web.new",
+        "title": "New Quill Website",
+        "category": "Quill",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "quill.web.serve",
+        "title": "Preview Website",
+        "category": "Quill",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "quill.web.build",
+        "title": "Build Website",
+        "category": "Quill",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "quill.web.app",
+        "title": "Bundle Website as Desktop App",
+        "category": "Quill",
+        "icon": "$(package)"
+      },
+      {
         "command": "quill.stop",
         "title": "Stop",
         "category": "Quill",
