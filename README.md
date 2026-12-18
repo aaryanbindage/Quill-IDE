@@ -81,6 +81,8 @@ Requires Node 24 (see VS Code's `.nvmrc`), pnpm 12, Python 3 and clang.
     scripts/setup.ps1         # Windows PowerShell (needs Git for Windows, VS C++ build tools)
     vscode/scripts/code.sh path/to/project      # Windows: vscode\scripts\code.bat
 
+The app icons in `overlay/resources/` (macOS `.icns`, Windows `.ico` and installer images, Linux `.png`) and the in-app logo are generated from `branding/logo.svg`. After changing the logo, run `node scripts/icons.mjs` on macOS, with Playwright's Chromium installed.
+
 ## Language server
 
 `extensions/quill/server/quill_lsp.py` is a dependency-free LSP server that imports the bundled
