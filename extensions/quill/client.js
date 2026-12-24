@@ -41,7 +41,7 @@ const loc = l => l && new vscode.Location(vscode.Uri.parse(l.uri), rng(l.range))
 const td = doc => ({ uri: doc.uri.toString() });
 
 function startLanguageServer(context, python) {
-	const py = typeof python === 'string' ? { cmd: python, args: [] } : python;
+	const py = typeof python === 'string' ? { cmd: python, args: ['-B'] } : python;
 	const server = path.join(context.extensionPath, 'server', 'quill_lsp.py');
 	const proc = cp.spawn(py.cmd, [...py.args, server], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 	const log = vscode.window.createOutputChannel('Quill Language Server');

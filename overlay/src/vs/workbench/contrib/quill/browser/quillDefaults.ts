@@ -70,6 +70,9 @@ Registry.as<IConfigurationRegistry>(Extensions.Configuration).registerDefaultCon
 		'explorer.compactFolders': true,
 		'explorer.confirmDragAndDrop': false,
 		'files.autoSave': 'onFocusChange',
+		// New untitled files are Quill, so there's no VS Code "Select a language" hint
+		'files.defaultLanguage': 'quill',
+		'workbench.editor.empty.hint': 'hidden',
 		'[quill]': { 'editor.tabSize': 4, 'editor.insertSpaces': true, 'editor.detectIndentation': false },
 	}
 }]);

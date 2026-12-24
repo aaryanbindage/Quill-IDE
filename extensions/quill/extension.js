@@ -9,18 +9,21 @@ let pythonCache;
 
 // The interpreter that runs the compiler and language server. Honours the quill.python
 // setting; otherwise tries python3, python and (Windows) py -3 and keeps the first that works.
+// -B stops Python writing __pycache__ next to the bundled compiler: inside the macOS app
+// that would break the code signature, and macOS then asks for the keychain password
+// on every launch.
 function detectPython() {
 	const configured = vscode.workspace.getConfiguration('quill').get('python');
-	if (configured) { return { cmd: configured, args: [] }; }
+	if (configured) { return { cmd: configured, args: ['-B'] }; }
 	if (pythonCache) { return pythonCache; }
 	const candidates = process.platform === 'win32'
 		? [['py', '-3'], ['python'], ['python3']]
 		: [['python3'], ['python']];
 	for (const [cmd, ...args] of candidates) {
 		const r = cp.spawnSync(cmd, [...args, '-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)'], { timeout: 8000 });
-		if (r.status === 0) { return (pythonCache = { cmd, args }); }
+		if (r.status === 0) { return (pythonCache = { cmd, args: [...args, '-B'] }); }
 	}
-	return { cmd: candidates[0][0], args: candidates[0].slice(1) };
+	return { cmd: candidates[0][0], args: [...candidates[0].slice(1), '-B'] };
 }
 
 function compiler(context) {

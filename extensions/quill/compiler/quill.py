@@ -271,6 +271,12 @@ class Parser:
             raise CompileError(f"expected {want!r}, found {got!r}", self.tok.line)
         return self.next()
 
+    def expect_body(self, line, what):
+        """The INDENT that starts a block; a plain message when the body is missing."""
+        if not self.is_("INDENT"):
+            raise CompileError(f"{what} has nothing indented under it: indent its body, or write 'pass' for an empty one", line)
+        return self.next()
+
     def dotted_name(self):
         """A class name, possibly qualified by a module alias: Circle or shapes.Circle."""
         name = self.expect("NAME").val
@@ -319,9 +325,9 @@ class Parser:
             supers.append(self.dotted_name())
             while self.accept("OP", ","):
                 supers.append(self.dotted_name())
-        self.expect("OP", ":")
+        colon = self.expect("OP", ":")
         self.expect("NEWLINE")
-        self.expect("INDENT")
+        self.expect_body(colon.line, f"class {name}")
         fields, methods = [], []
         while not self.is_("DEDENT"):
             if self.accept("KW", "pass"):
@@ -400,9 +406,9 @@ class Parser:
 
     # statements
     def block(self):
-        self.expect("OP", ":")
+        colon = self.expect("OP", ":")
         if self.accept("NEWLINE"):
-            self.expect("INDENT")
+            self.expect_body(colon.line, "this line")
             stmts = []
             while not self.is_("DEDENT"):
                 stmts.extend(self.stmt())
