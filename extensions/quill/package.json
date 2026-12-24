@@ -11,7 +11,8 @@
   "main": "./extension.js",
   "activationEvents": [
     "onLanguage:quill",
-    "onStartupFinished"
+    "onStartupFinished",
+    "onView:quill.learn"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -133,6 +134,18 @@
         "category": "Quill",
         "icon": "$(debug-stop)",
         "enablement": "quill.running"
+      },
+      {
+        "command": "quill.learn.open",
+        "title": "Open LearnQuill",
+        "category": "Quill",
+        "icon": "$(book)"
+      },
+      {
+        "command": "quill.learn.browser",
+        "title": "Open LearnQuill in Browser",
+        "category": "Quill",
+        "icon": "$(link-external)"
       }
     ],
     "keybindings": [
@@ -170,6 +183,33 @@
         "label": "Quill Icons",
         "path": "./icons/quill-icon-theme.json"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "learnQuill",
+          "title": "Learn Quill",
+          "icon": "icons/learn.svg"
+        }
+      ]
+    },
+    "views": {
+      "learnQuill": [
+        {
+          "type": "webview",
+          "id": "quill.learn",
+          "name": "Learn Quill"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "quill.learn.browser",
+          "when": "view == quill.learn",
+          "group": "navigation"
+        }
+      ]
+    }
   }
 }

@@ -41,6 +41,10 @@ The defaults are set in `overlay/src/vs/workbench/contrib/quill/browser/quillDef
 be changed in Settings. AI chat features are off by default; to turn them on, set
 `"chat.disableAIFeatures": false`.
 
+## Learn Quill
+
+The **Learn Quill** tab in the left tool strip opens the [LearnQuill](https://aaryanbindage.github.io/LearnQuill/) course (81 lessons and 6 projects, with a live compiler in each lesson) in an editor tab. **Quill: Open LearnQuill** does the same from the command palette, and the tab's side panel can open the course in your browser instead.
+
 ## Websites and raw memory
 
 The IDE includes the Quill compiler's `quill web` tool and `bring unsafe` header:

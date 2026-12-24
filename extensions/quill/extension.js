@@ -33,6 +33,7 @@ function compiler(context) {
 }
 
 const runConsole = require('./runConsole');
+const learn = require('./learn');
 
 // The file to act on: the one the main toolbar passes, otherwise the active editor's.
 async function resolveQuillFile(uri) {
@@ -90,6 +91,7 @@ function waitForServer(port) {
 }
 
 function activate(context) {
+	learn.register(context);
 	// Each command gets its own tab in the Run console, named like IDEA's run tabs.
 	const quill = (label, icon, sub, extra = []) => async uri => {
 		const file = await resolveQuillFile(uri);
