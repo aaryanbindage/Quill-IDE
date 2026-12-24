@@ -1,0 +1,389 @@
+diff --git a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+index 0eef07ba..c827ea3e 100644
+--- a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
++++ b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+@@ -131,24 +131,24 @@ export class WorkspaceTrustRequestHandler extends Disposable implements IWorkben
+ 			// Details
+ 			const markdownDetails = [
+ 				this.workspaceContextService.getWorkbenchState() !== WorkbenchState.EMPTY ?
+-					localize('openLooseFileWorkspaceDetails', "You are trying to open untrusted files in a workspace which is trusted.") :
+-					localize('openLooseFileWindowDetails', "You are trying to open untrusted files in a window which is trusted."),
+-				localize('openLooseFileLearnMore', "If you don't want to open untrusted files, we recommend to open them in Restricted Mode in a new window as the files may be malicious. See [our docs](https://aka.ms/vscode-workspace-trust) to learn more.")
++					localize('openLooseFileWorkspaceDetails', "These files are outside your trusted project.") :
++					localize('openLooseFileWindowDetails', "These files are outside your trusted window."),
++				localize('openLooseFileLearnMore', "If you don't know where they came from, open them in a new window in Preview Mode instead. [How Preview Mode works](https://github.com/aaryanbindage/Quill-IDE#preview-mode)")
+ 			];
+ 
+ 			// Dialog
+ 			await this.dialogService.prompt<void>({
+ 				type: Severity.Info,
+ 				message: this.workspaceContextService.getWorkbenchState() !== WorkbenchState.EMPTY ?
+-					localize('openLooseFileWorkspaceMesssage', "Do you want to allow untrusted files in this workspace?") :
+-					localize('openLooseFileWindowMesssage', "Do you want to allow untrusted files in this window?"),
++					localize('openLooseFileWorkspaceMesssage', "Open these files in your trusted project?") :
++					localize('openLooseFileWindowMesssage', "Open these files in your trusted window?"),
+ 				buttons: [
+ 					{
+ 						label: localize({ key: 'open', comment: ['&& denotes a mnemonic'] }, "&&Open"),
+ 						run: ({ checkboxChecked }) => this.workspaceTrustRequestService.completeOpenFilesTrustRequest(WorkspaceTrustUriResponse.Open, !!checkboxChecked)
+ 					},
+ 					{
+-						label: localize({ key: 'newWindow', comment: ['&& denotes a mnemonic'] }, "Open in &&Restricted Mode"),
++						label: localize({ key: 'newWindow', comment: ['&& denotes a mnemonic'] }, "Open in &&Preview Mode"),
+ 						run: ({ checkboxChecked }) => this.workspaceTrustRequestService.completeOpenFilesTrustRequest(WorkspaceTrustUriResponse.OpenInNewWindow, !!checkboxChecked)
+ 					}
+ 				],
+@@ -172,8 +172,8 @@ export class WorkspaceTrustRequestHandler extends Disposable implements IWorkben
+ 
+ 			// Details
+ 			const markdownDetails = [
+-				options?.message ?? localize('resourcesTrustDetails', "You are trying to open an untrusted folder. Do you trust the authors of this content?"),
+-				localize('resourcesTrustLearnMore', "If you don't trust the authors of these files, we recommend not continuing as the files may be malicious. See [our docs](https://aka.ms/vscode-workspace-trust) to learn more."),
++				options?.message ?? localize('resourcesTrustDetails', "This folder isn't a trusted project yet."),
++				localize('resourcesTrustLearnMore', "Only trust it if you know where it came from. [How Preview Mode works](https://github.com/aaryanbindage/Quill-IDE#preview-mode)"),
+ 				`\`${this.labelService.getUriLabel(options.uri)}\``
+ 			];
+ 
+@@ -198,10 +198,10 @@ export class WorkspaceTrustRequestHandler extends Disposable implements IWorkben
+ 			// Dialog
+ 			await this.dialogService.prompt<void>({
+ 				type: Severity.Info,
+-				message: localize('resourcesTrustMessage', "Do you trust the authors of the files in this folder?"),
++				message: localize('resourcesTrustMessage', "Open this folder as a trusted project?"),
+ 				buttons: [
+ 					{
+-						label: localize({ key: 'trustResources', comment: ['&& denotes a mnemonic'] }, "&&Trust Folder & Continue"),
++						label: localize({ key: 'trustResources', comment: ['&& denotes a mnemonic'] }, "&&Trust Project & Continue"),
+ 						run: () => this.workspaceTrustRequestService.completeResourcesTrustRequest(options.uri, WorkspaceTrustUriResponse.Open)
+ 					}
+ 				],
+@@ -221,16 +221,16 @@ export class WorkspaceTrustRequestHandler extends Disposable implements IWorkben
+ 
+ 			// Title
+ 			const message = this.useWorkspaceLanguage ?
+-				localize('workspaceTrust', "Do you trust the authors of the files in this workspace?") :
+-				localize('folderTrust', "Do you trust the authors of the files in this folder?");
++				localize('workspaceTrust', "Open this workspace as a trusted project?") :
++				localize('folderTrust', "Open this folder as a trusted project?");
+ 
+ 			// Message
+-			const defaultDetails = localize('immediateTrustRequestMessage', "A feature you are trying to use may be a security risk if you do not trust the source of the files or folders you currently have open.");
++			const defaultDetails = localize('immediateTrustRequestMessage', "This needs a trusted project, because it can run code from the files you have open.");
+ 			const details = requestOptions?.message ?? defaultDetails;
+ 
+ 			// Buttons
+ 			const buttons = requestOptions?.buttons ?? [
+-				{ label: this.useWorkspaceLanguage ? localize({ key: 'grantWorkspaceTrustButton', comment: ['&& denotes a mnemonic'] }, "&&Trust Workspace & Continue") : localize({ key: 'grantFolderTrustButton', comment: ['&& denotes a mnemonic'] }, "&&Trust Folder & Continue"), type: 'ContinueWithTrust' },
++				{ label: this.useWorkspaceLanguage ? localize({ key: 'grantWorkspaceTrustButton', comment: ['&& denotes a mnemonic'] }, "&&Trust Project & Continue") : localize({ key: 'grantFolderTrustButton', comment: ['&& denotes a mnemonic'] }, "&&Trust Project & Continue"), type: 'ContinueWithTrust' },
+ 				{ label: localize({ key: 'manageWorkspaceTrustButton', comment: ['&& denotes a mnemonic'] }, "&&Manage"), type: 'Manage' }
+ 			];
+ 
+@@ -242,7 +242,7 @@ export class WorkspaceTrustRequestHandler extends Disposable implements IWorkben
+ 			// Dialog
+ 			const markdownDetails = [
+ 				{ markdown: new MarkdownString(details) },
+-				{ markdown: new MarkdownString(localize('immediateTrustRequestLearnMore', "If you don't trust the authors of these files, we do not recommend continuing as the files may be malicious. See [our docs](https://aka.ms/vscode-workspace-trust) to learn more.")) }
++				{ markdown: new MarkdownString(localize('immediateTrustRequestLearnMore', "Only continue if you trust where these files came from. [How Preview Mode works](https://github.com/aaryanbindage/Quill-IDE#preview-mode)")) }
+ 			];
+ 			const sessionsTrustNote = getSessionsWindowTrustNote(this.environmentService, this.productService, this.useWorkspaceLanguage);
+ 			if (sessionsTrustNote) {
+@@ -366,14 +366,14 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 					const addedFoldersTrustInfo = await Promise.all(e.changes.added.map(folder => this.workspaceTrustManagementService.getUriTrustInfo(folder.uri)));
+ 
+ 					if (!addedFoldersTrustInfo.map(info => info.trusted).every(trusted => trusted)) {
+-						let detail = localize('addWorkspaceFolderDetail', "You are adding files that are not currently trusted to a trusted workspace. Do you trust the authors of these new files?");
++						let detail = localize('addWorkspaceFolderDetail', "You're adding a folder that isn't trusted to a trusted workspace. Trust it too?");
+ 						const sessionsTrustNote = getSessionsWindowTrustNote(this.environmentService, this.productService, false);
+ 						if (sessionsTrustNote) {
+ 							detail += '\n\n' + sessionsTrustNote;
+ 						}
+ 						const { confirmed } = await this.dialogService.confirm({
+ 							type: Severity.Info,
+-							message: localize('addWorkspaceFolderMessage', "Do you trust the authors of the files in this folder?"),
++							message: localize('addWorkspaceFolderMessage', "Open this folder as a trusted project?"),
+ 							detail,
+ 							cancelButton: localize('no', 'No'),
+ 							custom: { icon: Codicon.shield }
+@@ -409,8 +409,8 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 			}
+ 
+ 			const title = titleString ?? (this.useWorkspaceLanguage ?
+-				localize('workspaceTrust', "Do you trust the authors of the files in this workspace?") :
+-				localize('folderTrust', "Do you trust the authors of the files in this folder?"));
++				localize('workspaceTrust', "Open this workspace as a trusted project?") :
++				localize('folderTrust', "Open this folder as a trusted project?"));
+ 
+ 			let checkboxText: string | undefined;
+ 			const workspaceIdentifier = toWorkspaceIdentifier(this.workspaceContextService.getWorkspace());
+@@ -418,15 +418,15 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 			const isEmptyWindow = isEmptyWorkspaceIdentifier(workspaceIdentifier);
+ 			if (!isAiGeneratedWorkspace && this.workspaceTrustManagementService.canSetParentFolderTrust()) {
+ 				const name = basename(uriDirname((workspaceIdentifier as ISingleFolderWorkspaceIdentifier).uri));
+-				checkboxText = localize('checkboxString', "Trust the authors of all files in the parent folder '{0}'", name);
++				checkboxText = localize('checkboxString', "Also trust every project in '{0}'", name);
+ 			}
+ 
+ 			// Show Workspace Trust Start Dialog
+ 			const markdownStrings = [
+ 				!isSingleFolderWorkspace ?
+-					localize('workspaceStartupTrustDetails', "{0} provides features that may automatically execute files in this workspace.", this.productService.nameShort) :
+-					localize('folderStartupTrustDetails', "{0} provides features that may automatically execute files in this folder.", this.productService.nameShort),
+-				learnMoreString ?? localize('startupTrustRequestLearnMore', "If you don't trust the authors of these files, we recommend to continue in restricted mode as the files may be malicious. See [our docs](https://aka.ms/vscode-workspace-trust) to learn more."),
++					localize('workspaceStartupTrustDetails', "A trusted project can run code from its own files: tasks, debug launches, workspace settings and extensions all act on it as soon as it opens. {0} can't tell whether this workspace is safe.", this.productService.nameShort) :
++					localize('folderStartupTrustDetails', "A trusted project can run code from its own files: tasks, debug launches, workspace settings and extensions all act on it as soon as it opens. {0} can't tell whether this folder is safe.", this.productService.nameShort),
++				learnMoreString ?? localize('startupTrustRequestLearnMore', "Trust it if you wrote it or got it from someone you trust. Otherwise open it in **Preview Mode**: you can still read, edit and search every file, and trust it later from the status bar. [How Preview Mode works](https://github.com/aaryanbindage/Quill-IDE#preview-mode)"),
+ 				!isEmptyWindow ?
+ 					`\`${this.labelService.getWorkspaceLabel(workspaceIdentifier, { verbose: Verbosity.LONG })}\`` : '',
+ 			];
+@@ -436,8 +436,8 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 			}
+ 			this.doShowModal(
+ 				title,
+-				{ label: trustOption ?? localize({ key: 'trustOption', comment: ['&& denotes a mnemonic'] }, "&&Yes, I trust the authors"), sublabel: isSingleFolderWorkspace ? localize('trustFolderOptionDescription', "Trust folder and enable all features") : localize('trustWorkspaceOptionDescription', "Trust workspace and enable all features") },
+-				{ label: dontTrustOption ?? localize({ key: 'dontTrustOption', comment: ['&& denotes a mnemonic'] }, "&&No, I don't trust the authors"), sublabel: isSingleFolderWorkspace ? localize('dontTrustFolderOptionDescription', "Open folder in restricted mode") : localize('dontTrustWorkspaceOptionDescription', "Open workspace in restricted mode") },
++				{ label: trustOption ?? localize({ key: 'trustOption', comment: ['&& denotes a mnemonic'] }, "&&Trust Project"), sublabel: isSingleFolderWorkspace ? localize('trustFolderOptionDescription', "Turn on every feature for this folder") : localize('trustWorkspaceOptionDescription', "Turn on every feature for this workspace") },
++				{ label: dontTrustOption ?? localize({ key: 'dontTrustOption', comment: ['&& denotes a mnemonic'] }, "&&Open in Preview Mode"), sublabel: isSingleFolderWorkspace ? localize('dontTrustFolderOptionDescription', "Read and edit only; nothing in the folder runs by itself") : localize('dontTrustWorkspaceOptionDescription', "Read and edit only; nothing in the workspace runs by itself") },
+ 				markdownStrings,
+ 				checkboxText
+ 			);
+@@ -586,12 +586,12 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 		const actions =
+ 			[
+ 				{
+-					label: localize('restrictedModeBannerManage', "Manage"),
++					label: localize('restrictedModeBannerManage', "Trust Project..."),
+ 					href: 'command:' + MANAGE_TRUST_COMMAND_ID
+ 				},
+ 				{
+ 					label: localize('restrictedModeBannerLearnMore', "Learn More"),
+-					href: 'https://aka.ms/vscode-workspace-trust'
++					href: 'https://github.com/aaryanbindage/Quill-IDE#preview-mode'
+ 				}
+ 			];
+ 
+@@ -612,22 +612,22 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 	private getBannerItemAriaLabels(): string {
+ 		switch (this.workspaceContextService.getWorkbenchState()) {
+ 			case WorkbenchState.EMPTY:
+-				return localize('restrictedModeBannerAriaLabelWindow', "Restricted Mode is intended for safe code browsing. Trust this window to enable all features. Use navigation keys to access banner actions.");
++				return localize('restrictedModeBannerAriaLabelWindow', "Preview Mode: you can read and edit, but nothing here runs by itself. Trust this window to turn on tasks, debugging and every extension. Use navigation keys to access banner actions.");
+ 			case WorkbenchState.FOLDER:
+-				return localize('restrictedModeBannerAriaLabelFolder', "Restricted Mode is intended for safe code browsing. Trust this folder to enable all features. Use navigation keys to access banner actions.");
++				return localize('restrictedModeBannerAriaLabelFolder', "Preview Mode: you can read and edit, but nothing in this folder runs by itself. Trust the project to turn on tasks, debugging and every extension. Use navigation keys to access banner actions.");
+ 			case WorkbenchState.WORKSPACE:
+-				return localize('restrictedModeBannerAriaLabelWorkspace', "Restricted Mode is intended for safe code browsing. Trust this workspace to enable all features. Use navigation keys to access banner actions.");
++				return localize('restrictedModeBannerAriaLabelWorkspace', "Preview Mode: you can read and edit, but nothing in this workspace runs by itself. Trust the project to turn on tasks, debugging and every extension. Use navigation keys to access banner actions.");
+ 		}
+ 	}
+ 
+ 	private getBannerItemMessages(): string {
+ 		switch (this.workspaceContextService.getWorkbenchState()) {
+ 			case WorkbenchState.EMPTY:
+-				return localize('restrictedModeBannerMessageWindow', "Restricted Mode is intended for safe code browsing. Trust this window to enable all features.");
++				return localize('restrictedModeBannerMessageWindow', "Preview Mode: you can read and edit, but nothing here runs by itself. Trust this window to turn on tasks, debugging and every extension.");
+ 			case WorkbenchState.FOLDER:
+-				return localize('restrictedModeBannerMessageFolder', "Restricted Mode is intended for safe code browsing. Trust this folder to enable all features.");
++				return localize('restrictedModeBannerMessageFolder', "Preview Mode: you can read and edit, but nothing in this folder runs by itself. Trust the project to turn on tasks, debugging and every extension.");
+ 			case WorkbenchState.WORKSPACE:
+-				return localize('restrictedModeBannerMessageWorkspace', "Restricted Mode is intended for safe code browsing. Trust this workspace to enable all features.");
++				return localize('restrictedModeBannerMessageWorkspace', "Preview Mode: you can read and edit, but nothing in this workspace runs by itself. Trust the project to turn on tasks, debugging and every extension.");
+ 		}
+ 	}
+ 
+@@ -652,11 +652,11 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 		let toolTip: IMarkdownString | string | undefined;
+ 		switch (this.workspaceContextService.getWorkbenchState()) {
+ 			case WorkbenchState.EMPTY: {
+-				ariaLabel = localize('status.ariaUntrustedWindow', "Restricted Mode: Some features are disabled because this window is not trusted.");
++				ariaLabel = localize('status.ariaUntrustedWindow', "Preview Mode: some features are off until you trust this window.");
+ 				toolTip = {
+ 					value: localize(
+ 						{ key: 'status.tooltipUntrustedWindow2', comment: ['[abc]({n}) are links.  Only translate `features are disabled` and `window is not trusted`. Do not change brackets and parentheses or {n}'] },
+-						"Running in Restricted Mode\n\nSome [features are disabled]({0}) because this [window is not trusted]({1}).",
++						"Preview Mode\n\n[Some features are off]({0}) until you [trust this window]({1}).",
+ 						`command:${LIST_WORKSPACE_UNSUPPORTED_EXTENSIONS_COMMAND_ID}`,
+ 						`command:${MANAGE_TRUST_COMMAND_ID}`
+ 					),
+@@ -666,11 +666,11 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 				break;
+ 			}
+ 			case WorkbenchState.FOLDER: {
+-				ariaLabel = localize('status.ariaUntrustedFolder', "Restricted Mode: Some features are disabled because this folder is not trusted.");
++				ariaLabel = localize('status.ariaUntrustedFolder', "Preview Mode: some features are off until you trust this project.");
+ 				toolTip = {
+ 					value: localize(
+ 						{ key: 'status.tooltipUntrustedFolder2', comment: ['[abc]({n}) are links.  Only translate `features are disabled` and `folder is not trusted`. Do not change brackets and parentheses or {n}'] },
+-						"Running in Restricted Mode\n\nSome [features are disabled]({0}) because this [folder is not trusted]({1}).",
++						"Preview Mode\n\n[Some features are off]({0}) until you [trust this project]({1}).",
+ 						`command:${LIST_WORKSPACE_UNSUPPORTED_EXTENSIONS_COMMAND_ID}`,
+ 						`command:${MANAGE_TRUST_COMMAND_ID}`
+ 					),
+@@ -680,11 +680,11 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 				break;
+ 			}
+ 			case WorkbenchState.WORKSPACE: {
+-				ariaLabel = localize('status.ariaUntrustedWorkspace', "Restricted Mode: Some features are disabled because this workspace is not trusted.");
++				ariaLabel = localize('status.ariaUntrustedWorkspace', "Preview Mode: some features are off until you trust this project.");
+ 				toolTip = {
+ 					value: localize(
+ 						{ key: 'status.tooltipUntrustedWorkspace2', comment: ['[abc]({n}) are links. Only translate `features are disabled` and `workspace is not trusted`. Do not change brackets and parentheses or {n}'] },
+-						"Running in Restricted Mode\n\nSome [features are disabled]({0}) because this [workspace is not trusted]({1}).",
++						"Preview Mode\n\n[Some features are off]({0}) until you [trust this project]({1}).",
+ 						`command:${LIST_WORKSPACE_UNSUPPORTED_EXTENSIONS_COMMAND_ID}`,
+ 						`command:${MANAGE_TRUST_COMMAND_ID}`
+ 					),
+@@ -697,7 +697,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 
+ 		return {
+ 			name: localize('status.WorkspaceTrust', "Workspace Trust"),
+-			text: `$(shield) ${localize('untrusted', "Restricted Mode")}`,
++			text: `$(shield) ${localize('untrusted', "Preview Mode")}`,
+ 			ariaLabel: ariaLabel,
+ 			tooltip: toolTip,
+ 			command: MANAGE_TRUST_COMMAND_ID,
+@@ -817,7 +817,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			[WORKSPACE_TRUST_ENABLED]: {
+ 				type: 'boolean',
+ 				default: true,
+-				description: localize('workspace.trust.description', "Controls whether or not Workspace Trust is enabled within VS Code."),
++				description: localize('workspace.trust.description', "Controls whether Quill IDE asks before trusting a project, and opens untrusted ones in Preview Mode."),
+ 				tags: [WORKSPACE_TRUST_SETTING_TAG],
+ 				scope: ConfigurationScope.APPLICATION,
+ 			},
+@@ -837,7 +837,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			[WORKSPACE_TRUST_BANNER]: {
+ 				type: 'string',
+ 				default: 'untilDismissed',
+-				description: localize('workspace.trust.banner.description', "Controls when the restricted mode banner is shown."),
++				description: localize('workspace.trust.banner.description', "Controls when the Preview Mode banner is shown."),
+ 				tags: [WORKSPACE_TRUST_SETTING_TAG],
+ 				scope: ConfigurationScope.APPLICATION,
+ 				enum: ['always', 'untilDismissed', 'never'],
+@@ -857,13 +857,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 				enumDescriptions: [
+ 					localize('workspace.trust.untrustedFiles.prompt', "Ask how to handle untrusted files for each workspace. Once untrusted files are introduced to a trusted workspace, you will not be prompted again."),
+ 					localize('workspace.trust.untrustedFiles.open', "Always allow untrusted files to be introduced to a trusted workspace without prompting."),
+-					localize('workspace.trust.untrustedFiles.newWindow', "Always open untrusted files in a separate window in restricted mode without prompting."),
++					localize('workspace.trust.untrustedFiles.newWindow', "Always open untrusted files in a separate window in Preview Mode without prompting."),
+ 				]
+ 			},
+ 			[WORKSPACE_TRUST_EMPTY_WINDOW]: {
+ 				type: 'boolean',
+ 				default: true,
+-				markdownDescription: localize('workspace.trust.emptyWindow.description', "Controls whether or not the empty window is trusted by default within VS Code. When used with `#{0}#`, you can enable the full functionality of VS Code without prompting in an empty window.", WORKSPACE_TRUST_UNTRUSTED_FILES),
++				markdownDescription: localize('workspace.trust.emptyWindow.description', "Controls whether or not the empty window is trusted by default within Quill IDE. When used with `#{0}#`, you can enable every feature of Quill IDE without prompting in an empty window.", WORKSPACE_TRUST_UNTRUSTED_FILES),
+ 				tags: [WORKSPACE_TRUST_SETTING_TAG],
+ 				scope: ConfigurationScope.APPLICATION
+ 			}
+diff --git a/src/vs/workbench/contrib/workspace/browser/workspaceTrustEditor.ts b/src/vs/workbench/contrib/workspace/browser/workspaceTrustEditor.ts
+index 1f515224..af0e51b6 100644
+--- a/src/vs/workbench/contrib/workspace/browser/workspaceTrustEditor.ts
++++ b/src/vs/workbench/contrib/workspace/browser/workspaceTrustEditor.ts
+@@ -156,7 +156,7 @@ export class WorkspaceTrustedUrisTable extends Disposable {
+ 
+ 						return localize('trustedFolderWithHostAriaLabel', "{0} on {1}, trusted", this.labelService.getUriLabel(item.uri), hostLabel);
+ 					},
+-					getWidgetAriaLabel: () => localize('trustedFoldersAndWorkspaces', "Trusted Folders & Workspaces")
++					getWidgetAriaLabel: () => localize('trustedFoldersAndWorkspaces', "Trusted Projects")
+ 				},
+ 				identityProvider: {
+ 					getId(element: ITrustedUriItem) {
+@@ -856,13 +856,13 @@ export class WorkspaceTrustEditor extends EditorPane {
+ 				case WorkbenchState.EMPTY:
+ 					return localize('trustedHeaderWindow', "You trust this window");
+ 				case WorkbenchState.FOLDER:
+-					return localize('trustedHeaderFolder', "You trust this folder");
++					return localize('trustedHeaderFolder', "This is a trusted project");
+ 				case WorkbenchState.WORKSPACE:
+-					return localize('trustedHeaderWorkspace', "You trust this workspace");
++					return localize('trustedHeaderWorkspace', "This is a trusted project");
+ 			}
+ 		}
+ 
+-		return localize('untrustedHeader', "You are in Restricted Mode");
++		return localize('untrustedHeader', "You're in Preview Mode");
+ 	}
+ 
+ 	private getHeaderTitleIconClassNames(trusted: boolean): string[] {
+@@ -875,21 +875,21 @@ export class WorkspaceTrustEditor extends EditorPane {
+ 
+ 		switch (this.workspaceService.getWorkbenchState()) {
+ 			case WorkbenchState.EMPTY: {
+-				title = trusted ? localize('trustedWindow', "In a Trusted Window") : localize('untrustedWorkspace', "In Restricted Mode");
+-				subTitle = trusted ? localize('trustedWindowSubtitle', "You trust the authors of the files in the current window. All features are enabled:") :
+-					localize('untrustedWindowSubtitle', "You do not trust the authors of the files in the current window. The following features are disabled:");
++				title = trusted ? localize('trustedWindow', "In a Trusted Window") : localize('untrustedWorkspace', "In Preview Mode");
++				subTitle = trusted ? localize('trustedWindowSubtitle', "Everything is on for this window:") :
++					localize('untrustedWindowSubtitle', "You can read and edit files. Until you trust this window:");
+ 				break;
+ 			}
+ 			case WorkbenchState.FOLDER: {
+-				title = trusted ? localize('trustedFolder', "In a Trusted Folder") : localize('untrustedWorkspace', "In Restricted Mode");
+-				subTitle = trusted ? localize('trustedFolderSubtitle', "You trust the authors of the files in the current folder. All features are enabled:") :
+-					localize('untrustedFolderSubtitle', "You do not trust the authors of the files in the current folder. The following features are disabled:");
++				title = trusted ? localize('trustedFolder', "Trusted Project") : localize('untrustedWorkspace', "In Preview Mode");
++				subTitle = trusted ? localize('trustedFolderSubtitle', "Everything is on for this folder:") :
++					localize('untrustedFolderSubtitle', "You can read and edit files. Until you trust this project:");
+ 				break;
+ 			}
+ 			case WorkbenchState.WORKSPACE: {
+-				title = trusted ? localize('trustedWorkspace', "In a Trusted Workspace") : localize('untrustedWorkspace', "In Restricted Mode");
+-				subTitle = trusted ? localize('trustedWorkspaceSubtitle', "You trust the authors of the files in the current workspace. All features are enabled:") :
+-					localize('untrustedWorkspaceSubtitle', "You do not trust the authors of the files in the current workspace. The following features are disabled:");
++				title = trusted ? localize('trustedWorkspace', "Trusted Project") : localize('untrustedWorkspace', "In Preview Mode");
++				subTitle = trusted ? localize('trustedWorkspaceSubtitle', "Everything is on for this workspace:") :
++					localize('untrustedWorkspaceSubtitle', "You can read and edit files. Until you trust this project:");
+ 				break;
+ 			}
+ 		}
+@@ -930,11 +930,11 @@ export class WorkspaceTrustEditor extends EditorPane {
+ 
+ 		const headerDescriptionText = append(this.headerDescription, $('div'));
+ 		headerDescriptionText.innerText = isWorkspaceTrusted ?
+-			localize('trustedDescription', "All features are enabled because trust has been granted to the workspace.") :
+-			localize('untrustedDescription', "{0} is in a restricted mode intended for safe code browsing.", this.productService.nameShort);
++			localize('trustedDescription', "Every feature is on because you trust this project.") :
++			localize('untrustedDescription', "{0} opened this project in Preview Mode, so nothing in it runs by itself.", this.productService.nameShort);
+ 
+ 		const headerDescriptionActions = append(this.headerDescription, $('div'));
+-		const headerDescriptionActionsText = localize({ key: 'workspaceTrustEditorHeaderActions', comment: ['Please ensure the markdown link syntax is not broken up with whitespace [text block](link block)'] }, "[Configure your settings]({0}) or [learn more](https://aka.ms/vscode-workspace-trust).", `command:workbench.trust.configure`);
++		const headerDescriptionActionsText = localize({ key: 'workspaceTrustEditorHeaderActions', comment: ['Please ensure the markdown link syntax is not broken up with whitespace [text block](link block)'] }, "[Configure your settings]({0}) or [learn more](https://github.com/aaryanbindage/Quill-IDE#preview-mode).", `command:workbench.trust.configure`);
+ 		for (const node of parseLinkedText(headerDescriptionActionsText).nodes) {
+ 			if (typeof node === 'string') {
+ 				append(headerDescriptionActions, document.createTextNode(node));
+@@ -1031,7 +1031,7 @@ export class WorkspaceTrustEditor extends EditorPane {
+ 	private createConfigurationElement(parent: HTMLElement): void {
+ 		this.configurationContainer = append(parent, $('.workspace-trust-settings', { tabIndex: '0' }));
+ 		const configurationTitle = append(this.configurationContainer, $('.workspace-trusted-folders-title'));
+-		configurationTitle.innerText = localize('trustedFoldersAndWorkspaces', "Trusted Folders & Workspaces");
++		configurationTitle.innerText = localize('trustedFoldersAndWorkspaces', "Trusted Projects");
+ 
+ 		this.workspaceTrustedUrisTable = this._register(this.instantiationService.createInstance(WorkspaceTrustedUrisTable, this.configurationContainer, this.bodyScrollBar));
+ 	}
+@@ -1091,7 +1091,7 @@ export class WorkspaceTrustEditor extends EditorPane {
+ 		} else {
+ 			if (!this.workspaceTrustManagementService.isWorkspaceTrustSourceResolved()) {
+ 				const description = append(this.trustedContainer, $('.workspace-trust-untrusted-description'));
+-				description.innerText = localize('unresolvedTrustSource', "The source repository for this workspace could not be verified. You can keep reviewing files in Restricted Mode. Make sure the repository extension is enabled and you are signed in, then retry.");
++				description.innerText = localize('unresolvedTrustSource', "The source repository for this workspace could not be verified. You can keep reviewing files in Preview Mode. Make sure the repository extension is enabled and you are signed in, then retry.");
+ 				this.createButtonRow(this.trustedContainer, [{
+ 					action: this.rerenderDisposables.add(new Action('workspace.trust.button.action.retry', localize('retryTrustSource', "Retry Source Check"), undefined, true, async () => {
+ 						await this.workspaceTrustManagementService.resolveWorkspaceTrust();
+@@ -1135,7 +1135,7 @@ export class WorkspaceTrustEditor extends EditorPane {
+ 	}
+ 
+ 	private addTrustButtonToElement(parent: HTMLElement): void {
+-		const trustAction = this.rerenderDisposables.add(new Action('workspace.trust.button.action.grant', localize('trustButton', "Trust"), undefined, true, async () => {
++		const trustAction = this.rerenderDisposables.add(new Action('workspace.trust.button.action.grant', localize('trustButton', "Trust Project"), undefined, true, async () => {
+ 			await this.workspaceTrustManagementService.setWorkspaceTrust(true);
+ 		}));
+ 
+@@ -1146,7 +1146,7 @@ export class WorkspaceTrustEditor extends EditorPane {
+ 
+ 	private addDontTrustButtonToElement(parent: HTMLElement): void {
+ 		this.createButtonRow(parent, [{
+-			action: this.rerenderDisposables.add(new Action('workspace.trust.button.action.deny', localize('dontTrustButton', "Don't Trust"), undefined, true, async () => {
++			action: this.rerenderDisposables.add(new Action('workspace.trust.button.action.deny', localize('dontTrustButton', "Stay in Preview Mode"), undefined, true, async () => {
+ 				await this.workspaceTrustManagementService.setWorkspaceTrust(false);
+ 			})),
+ 			keybinding: this.keybindingService.resolveUserBinding(isMacintosh ? 'Cmd+Enter' : 'Ctrl+Enter')[0]

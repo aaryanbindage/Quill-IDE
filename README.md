@@ -13,6 +13,7 @@ commit, applies these changes, and builds it.
 | `patches/workbench.patch` | Changes to VS Code's own workbench files to fit the toolbar and stripe in |
 | `patches/product.json.patch` | Branding (name, data folder, bundle id) |
 | `patches/installer.patch` | Windows installer branding |
+| `patches/trust.patch` | Quill's own wording for workspace trust and Preview Mode |
 | `scripts/setup.sh` | Clone, patch, install, compile |
 
 ## Look
@@ -48,12 +49,25 @@ The IDE includes the Quill compiler's `quill web` tool and `bring unsafe` header
 - **Quill: Build Website** writes plain HTML to `dist/`. **Quill: Bundle Website as Desktop App** makes a macOS app, a Windows launcher or a Linux launcher.
 - `bring` completes standard library modules, `unsafe` and the files next to the current one. `bring unsafe` is highlighted, `Mem.` completes after it, and using `Mem` without it is underlined as an error.
 
+## Preview Mode
+
+When you open a folder Quill IDE hasn't seen before, it asks whether to open it as a **trusted project**. A trusted project can run code from its own files as soon as it opens: tasks, debug launches, workspace settings and extensions all act on it. If you didn't write the folder and don't know where it came from, choose **Open in Preview Mode** instead.
+
+In Preview Mode you can still read, edit and search every file, and the Quill language server still checks your code. Quill's Run, Build and website commands still work, but only when you choose them. What stays off:
+
+- tasks and debugging;
+- workspace settings that need trust;
+- extensions that don't support untrusted folders.
+
+To trust the project later, click **Preview Mode** in the status bar and choose **Trust Project**. The same page lists every folder you trust and lets you remove them.
+
 ## Updating VS Code
 
 `scripts/prepare.sh` pins the VS Code commit in `VSCODE_COMMIT`. To move to a newer one: change it,
 run `scripts/prepare.sh` into a fresh folder, fix any patch that does not apply, then regenerate the
-patches from that folder with `git diff -- src > patches/workbench.patch` (and likewise for
-`product.json` and `build/win32/code.iss`). The script stops with an error when a patch does not
+patches from that folder with `git diff -- src ':!src/vs/workbench/contrib/workspace' > patches/workbench.patch`,
+`git diff -- src/vs/workbench/contrib/workspace > patches/trust.patch`, and likewise for
+`product.json` and `build/win32/code.iss`. The script stops with an error when a patch does not
 apply, rather than building an IDE without it.
 
 ## Platforms
