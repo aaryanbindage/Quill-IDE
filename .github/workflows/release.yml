@@ -77,7 +77,9 @@ jobs:
       - name: Archive (macOS)
         if: runner.os == 'macOS'
         shell: bash
-        run: ditto -c -k --keepParent "VSCode-darwin-arm64/Quill IDE.app" "${{ matrix.asset }}"
+        run: |
+          scripts/sign-mac.sh "VSCode-darwin-arm64/Quill IDE.app"
+          ditto -c -k --keepParent "VSCode-darwin-arm64/Quill IDE.app" "${{ matrix.asset }}"
       - name: Archive (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
