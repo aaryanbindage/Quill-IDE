@@ -14,7 +14,7 @@ commit, applies these changes, and builds it.
 | `patches/product.json.patch` | Branding (name, data folder, bundle id) |
 | `patches/installer.patch` | Windows installer branding |
 | `patches/trust.patch` | Quill's own wording for workspace trust and Preview Mode |
-| `scripts/rebrand.mjs` | Run by `prepare.sh`: says Quill IDE instead of "VS Code" in every message, setting description and welcome text, and points Source Control's help at the Git documentation |
+| `scripts/rebrand.mjs` | Run by `prepare.sh`: takes VS Code out of what you read and click. It says Quill IDE in every message, setting description and welcome text; drops links to VS Code's documentation from text; sends Learn More buttons and help links to Quill IDE's own docs (Git topics go to the Git documentation) |
 | `scripts/setup.sh` | Clone, patch, install, compile |
 
 ## Look
@@ -27,6 +27,7 @@ Quill IDE follows the layout of JetBrains IDEs (the "New UI" with Islands):
 - **Tool window stripe** on the left: Project, Search, Commit, Structure, Run and Debug and
   Plugins at the top; Output, Terminal and Problems at the bottom. Click a button to open or close
   its tool window.
+- **Buttons** in IDEA's shape: rounded, as wide as their label, outlined when secondary, and lined up on the left in empty tool windows.
 - **Islands**: the editor and tool windows are rounded panels on a darker window background.
   Pill-shaped editor tabs, and the file path is in the status bar instead of breadcrumbs.
 - Themes **Quill Dark** (default), **Quill Light** and the classic **Quill Darcula**, plus the

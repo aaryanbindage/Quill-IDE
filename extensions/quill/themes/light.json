@@ -140,6 +140,8 @@
     "checkbox.background": "#FFFFFF",
     "checkbox.border": "#C9CCD6",
     "button.background": "#3574F0",
+    "button.secondaryBorder": "#C9CCD6",
+    "button.border": "#3574F0",
     "button.foreground": "#FFFFFF",
     "button.hoverBackground": "#3369D6",
     "button.secondaryBackground": "#DFE1E5",
