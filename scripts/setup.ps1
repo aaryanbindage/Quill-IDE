@@ -8,6 +8,7 @@ if (-not $bash) { throw "Git for Windows (Git Bash) is required: https://git-scm
 Push-Location $VsDir
 try {
   pnpm install --frozen-lockfile
+  node (Join-Path $PSScriptRoot "rebrand.mjs") $VsDir
   pnpm run compile-client
   pnpm run electron
   node build/lib/preLaunch.ts

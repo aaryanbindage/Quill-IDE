@@ -30,6 +30,10 @@ cp -R "$HERE/extensions/quill" "$VS/extensions/quill"
 rm -rf "$VS/extensions/quill/compiler/__pycache__" "$VS/extensions/quill/server/__pycache__"
 cp -R "$HERE/overlay/." "$VS/"
 
+# Put VS Code's own wording back before patching (a no-op on a fresh checkout), so the
+# patches below always meet the text they were made against.
+node "$HERE/scripts/rebrand.mjs" --undo "$VS"
+
 # Changes to VS Code's own files.
 for PATCH in "$HERE"/patches/*.patch; do
   NAME="$(basename "$PATCH")"
@@ -44,4 +48,11 @@ for PATCH in "$HERE"/patches/*.patch; do
     exit 1
   fi
 done
+# Quill IDE's name in place of "VS Code" in everything people read. It parses TypeScript with
+# VS Code's own copy, so on a fresh checkout it runs after `pnpm install` instead (setup.sh does).
+if [ -d "$VS/node_modules/typescript" ]; then
+  node "$HERE/scripts/rebrand.mjs" "$VS"
+else
+  echo "rebrand: runs after pnpm install"
+fi
 echo "Prepared $VS"

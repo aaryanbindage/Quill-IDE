@@ -354,3 +354,37 @@
 .quill-ui .monaco-scrollable-element > .scrollbar > .slider { border-radius: 5px; }
 .quill-ui .monaco-scrollable-element > .scrollbar.vertical > .slider { left: 2px !important; width: 6px !important; }
 .quill-ui .monaco-scrollable-element > .scrollbar.horizontal > .slider { top: 2px !important; height: 6px !important; }
+
+/* ---- Buttons in IDEA's shape ----
+   VS Code's are square-cornered, stretched to fill the panel and, when secondary, a flat grey
+   block. IDEA's are rounded, as wide as their label, and secondary ones are outlined. */
+.quill-ui .monaco-text-button {
+	min-height: 28px;
+	padding: 4px 14px;
+	border-radius: 6px;
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 500;
+}
+.quill-ui .monaco-text-button.small { min-height: 24px; padding: 2px 10px; font-size: 12px; line-height: 18px; }
+.quill-ui .monaco-text-button.secondary {
+	border-color: var(--vscode-button-secondaryBorder, var(--vscode-input-border, transparent));
+}
+.quill-ui .monaco-text-button:focus-visible { outline: 2px solid var(--vscode-focusBorder) !important; outline-offset: 1px !important; }
+.quill-ui .monaco-text-button.monaco-text-button-with-short-label { padding: 0 10px; }
+
+/* A button with a menu arrow: one rounded shape, split in two. */
+.quill-ui .monaco-button-dropdown > .monaco-text-button { border-radius: 6px 0 0 6px; }
+.quill-ui .monaco-button-dropdown > .monaco-dropdown-button { border-radius: 0 6px 6px 0; padding: 0 6px; }
+
+/* Empty tool windows (Commit with no repository, Run and Debug, ...): text and buttons line up on
+   the left, and each button is as wide as its label, as in IDEA. */
+.quill-ui .pane > .pane-body .welcome-view-content { align-items: flex-start; }
+.quill-ui .pane > .pane-body .welcome-view-content > .button-container { width: auto; max-width: 100%; }
+.quill-ui .pane > .pane-body .welcome-view-content > .button-container > .monaco-button { width: auto; max-width: 100%; }
+.quill-ui .pane > .pane-body .welcome-view-content > .button-container + .button-container { margin-top: 8px; }
+
+/* Notifications and dialogs: the same rounded buttons, a little apart. */
+.quill-ui .notifications-list-container .notification-list-item .notification-list-item-buttons-container .monaco-text-button { border-radius: 6px; padding: 2px 12px; }
+.quill-ui .monaco-dialog-box > .dialog-buttons-row > .dialog-buttons { gap: 8px; }
+.quill-ui .monaco-dialog-box > .dialog-buttons-row > .dialog-buttons > .monaco-button { width: auto; min-width: 72px; }
