@@ -50,6 +50,9 @@ jobs:
       - name: Install dependencies
         working-directory: vscode
         run: pnpm install --frozen-lockfile
+      - name: Say Quill IDE instead of VS Code
+        shell: bash
+        run: node scripts/rebrand.mjs vscode && node scripts/rebrand.mjs --check vscode
       - name: Put the Windows SDK tools (signtool) on PATH
         if: runner.os == 'Windows'
         shell: pwsh

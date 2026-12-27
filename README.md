@@ -14,6 +14,7 @@ commit, applies these changes, and builds it.
 | `patches/product.json.patch` | Branding (name, data folder, bundle id) |
 | `patches/installer.patch` | Windows installer branding |
 | `patches/trust.patch` | Quill's own wording for workspace trust and Preview Mode |
+| `scripts/rebrand.mjs` | Run by `prepare.sh`: says Quill IDE instead of "VS Code" in every message, setting description and welcome text, and points Source Control's help at the Git documentation |
 | `scripts/setup.sh` | Clone, patch, install, compile |
 
 ## Look
@@ -68,7 +69,8 @@ To trust the project later, click **Preview Mode** in the status bar and choose 
 ## Updating VS Code
 
 `scripts/prepare.sh` pins the VS Code commit in `VSCODE_COMMIT`. To move to a newer one: change it,
-run `scripts/prepare.sh` into a fresh folder, fix any patch that does not apply, then regenerate the
+run `scripts/prepare.sh` into a fresh folder, fix any patch that does not apply, run
+`node scripts/rebrand.mjs --undo <folder>` so the rebranding stays out of the patches, then regenerate the
 patches from that folder with `git diff -- src ':!src/vs/workbench/contrib/workspace' > patches/workbench.patch`,
 `git diff -- src/vs/workbench/contrib/workspace > patches/trust.patch`, and likewise for
 `product.json` and `build/win32/code.iss`. The script stops with an error when a patch does not

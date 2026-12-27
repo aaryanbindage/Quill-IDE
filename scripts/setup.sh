@@ -6,6 +6,7 @@ VS="${1:-$HERE/vscode}"
 "$HERE/scripts/prepare.sh" "$VS"
 cd "$VS"
 pnpm install --frozen-lockfile
+node "$HERE/scripts/rebrand.mjs" "$VS"
 pnpm run compile-client
 pnpm run electron
 node build/lib/preLaunch.ts
