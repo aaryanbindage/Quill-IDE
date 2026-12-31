@@ -94,6 +94,10 @@ detects `python3`, `python` or `py -3`; override with the `quill.python` setting
 Install [Python 3](https://www.python.org/downloads/) first (tick *Add python.exe to PATH* on Windows).
 Building programs needs `clang`; on Windows it also needs `gcc` from a MinGW-w64 toolchain (such as w64devkit or winlibs) on `PATH`, which links the program.
 
+## Privacy
+
+Quill IDE sends nothing to its publisher, and telemetry is off. Some editor features contact third-party services such as npm; the [privacy policy](PRIVACY.md) lists them and how to turn them off.
+
 ## Build
 
 Requires Node 24 (see VS Code's `.nvmrc`), pnpm 12, Python 3 and clang.
